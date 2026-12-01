@@ -103,6 +103,25 @@ class FreeSpotsTest extends TestCase
         return $assert;
     }
 
+    public function test_releasing_next_month_class_gives_credit_only_for_that_month(): void
+    {
+        // 1.12: zwolnienie 9.12 zrobione 26.11 dawało odrobienie ważne w listopadzie (odrobione 30.11) — regulamin pkt 15
+        $client = $this->client();
+        $membership = $this->closedMembership($client);
+        $dec = $this->fixedReservation($client, $membership, $this->occurrence('2026-12-09'));
+        $novFree = $this->occurrence('2026-11-12', '18:00');
+
+        $this->actingAs($client->user)->patch(route('client.reservations.cancel', $dec))->assertSessionHas('success');
+
+        $credit = $client->makeupCredits()->first();
+        $this->assertSame('2026-12-01', $credit->created_at->toDateString());
+        $this->assertSame(0, $client->makeupCredits()->available()->count(), 'w listopadzie nie wolno odrabiać za grudzień');
+        $this->assertFalse($this->page($client->user)->toArray()['props']['days'] !== [], 'w listopadzie lista wolnych miejsc pusta');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00'));
+        $this->assertSame(1, $client->makeupCredits()->available()->count(), 'w grudniu odrobienie działa');
+    }
+
     public function test_credit_for_next_month_class_reads_as_to_make_up_next_month_not_expired(): void
     {
         // zgłoszenie z Pomocy 26.11: nieobecność 1.12 zaznaczona przy zapisie pokazywała „odrobienie wygasło”

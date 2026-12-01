@@ -42,12 +42,15 @@ final class CancelClientReservation
             }
 
             if ($grantsCredit) {
-                MakeupCredit::create([
+                $credit = new MakeupCredit([
                     'client_id' => $reservation->client_id,
                     'source_reservation_id' => $reservation->id,
                     'expires_end_of_month' => true,
                     'used' => false,
                 ]);
+                // odrobienie ważne w miesiącu zajęć (regulamin pkt 15), nie w miesiącu, w którym zwolniła
+                $credit->created_at = CarbonImmutable::now()->max(CarbonImmutable::parse($reservation->classSchedule->date->toDateString())->startOfMonth());
+                $credit->save();
             }
 
             return $grantsCredit;
