@@ -110,6 +110,28 @@ class EnrollmentFollowUpTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->where('followUp.paid', 1)->has('followUp.unpaid', 0));
     }
 
+    public function test_current_month_unpaid_stay_on_dashboard_after_enrollment_closes(): void
+    {
+        $dec = ClassGroup::factory()->forMonth(CarbonImmutable::parse('2026-12-01'))->create(['weekday' => 3, 'start_time' => '19:00']);
+        $client = $this->client('Nie Zapłaciła', 'niezaplacila@przyklad.pl', true);
+        $m = Membership::factory()->create(['client_id' => $client->id, 'membership_type_id' => $this->oneWeekly->id, 'start_date' => '2026-12-01']);
+        $m->classGroups()->attach($dec->id);
+
+        // 3 grudnia: zapisy na styczeń zamknięte → panel zapisów znika, ale grudniowe wpłaty zostają
+        $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00'));
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('followUp', null)
+                ->where('paymentsCurrent.month.value', '2026-12')
+                ->has('paymentsCurrent.unpaid', 1)
+                ->where('paymentsCurrent.unpaid.0.membership_id', $m->id));
+
+        // po zaksięgowaniu wszystkich — panel znika
+        $this->actingAs($this->admin)->post(route('admin.memberships.settle', $m))->assertSessionHas('success');
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('paymentsCurrent', null));
+    }
+
     public function test_settle_with_partial_amount_and_payment_method(): void
     {
         $client = $this->client('Ma Konto', 'konto@przyklad.pl', true);

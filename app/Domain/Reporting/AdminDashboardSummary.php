@@ -158,6 +158,9 @@ final class AdminDashboardSummary
             ->sortBy('date')
             ->values();
 
+        $currentFollowUp = app(EnrollmentFollowUp::class)->forMonth($today->startOfMonth());
+        $currentUnpaid = $currentFollowUp['unpaid']->isNotEmpty() ? $currentFollowUp : null;
+
         // 7. Klienci bez aktywowanego konta (nie kliknęli linku aktywacyjnego).
         $withoutLogin = Client::query()
             ->whereNull('invitation_used_at')
@@ -206,6 +209,8 @@ final class AdminDashboardSummary
             'clientsWithoutLogin' => $withoutLogin,
             'makeupExpiring' => $makeupExpiring,
             'followUp' => $enrollmentOpen ? app(EnrollmentFollowUp::class)->forMonth($upcoming) : null,
+            // bieżący miesiąc: „Zapisane, bez wpłaty” zostaje, dopóki są nieopłacone karnety
+            'paymentsCurrent' => $currentUnpaid,
             'clientsActive' => Client::where('status', ClientStatus::Active)->count(),
             'clientsTotal' => Client::count(),
         ];

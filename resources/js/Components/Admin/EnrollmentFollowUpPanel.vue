@@ -5,19 +5,24 @@ import { computed, ref } from 'vue';
 
 const props = defineProps({
     data: { type: Object, required: true },
+    // tylko lista „Zapisane, bez wpłaty” (bieżący miesiąc, zapisy już zamknięte)
+    paymentsOnly: { type: Boolean, default: false },
 });
 
 const money = (value) =>
     new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(Number(value));
 
-const percent = computed(() =>
-    props.data.expected > 0 ? Math.round((props.data.enrolled / props.data.expected) * 100) : 0,
-);
+const percent = computed(() => {
+    const [part, whole] = props.paymentsOnly
+        ? [props.data.paid, props.data.enrolled]
+        : [props.data.enrolled, props.data.expected];
+    return whole > 0 ? Math.round((part / whole) * 100) : 0;
+});
 
 const busy = ref(null);
 
 // Tylko jedna lista rozwinięta naraz — rozwinięcie kolejnej zwija poprzednią.
-const openKey = ref(null);
+const openKey = ref(props.paymentsOnly ? 'unpaid' : null);
 const toggle = (key) => (openKey.value = openKey.value === key ? null : key);
 const copied = ref(null);
 
@@ -104,10 +109,16 @@ const groups = computed(() => [
     <section class="rounded-lg bg-white shadow-sm">
         <div class="border-b border-gray-100 px-5 py-4">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 class="text-base font-semibold text-gray-800">
+                <h3 v-if="paymentsOnly" class="text-base font-semibold text-gray-800">
+                    Wpłaty za <span class="capitalize">{{ data.month.label }}</span> — co zostało
+                </h3>
+                <h3 v-else class="text-base font-semibold text-gray-800">
                     Zapisy na <span class="capitalize">{{ data.month.label }}</span> — co zostało
                 </h3>
-                <span class="text-sm text-gray-600">
+                <span v-if="paymentsOnly" class="text-sm text-gray-600">
+                    opłacone <strong>{{ data.paid }}</strong> z {{ data.enrolled }}
+                </span>
+                <span v-else class="text-sm text-gray-600">
                     zapisane <strong>{{ data.enrolled }}</strong> z {{ data.expected }} · opłacone <strong>{{ data.paid }}</strong>
                 </span>
             </div>
@@ -118,7 +129,7 @@ const groups = computed(() => [
 
         <div class="pt-2">
             <!-- Kto się nie zapisał — trzy powody -->
-            <div v-for="g in groups" :key="g.key" class="px-5 py-2">
+            <div v-for="g in paymentsOnly ? [] : groups" :key="g.key" class="px-5 py-2">
                 <button
                     type="button"
                     class="flex w-full items-center justify-between gap-3 rounded-md border-l-4 px-3 py-2.5 text-left"

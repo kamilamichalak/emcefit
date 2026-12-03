@@ -18,6 +18,7 @@ const props = defineProps({
     clientsActive: { type: Number, default: 0 },
     clientsTotal: { type: Number, default: 0 },
     followUp: { type: Object, default: null },
+    paymentsCurrent: { type: Object, default: null },
 });
 
 const money = (value) =>
@@ -89,6 +90,7 @@ const daysWaitingClass = (days) =>
                 </div>
 
                 <!-- Domykanie zapisów: kto się nie zapisał, kto nie zapłacił -->
+                <EnrollmentFollowUpPanel v-if="paymentsCurrent" :data="paymentsCurrent" payments-only />
                 <EnrollmentFollowUpPanel v-if="followUp" :data="followUp" />
 
                 <!-- Kafelki -->
