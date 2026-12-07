@@ -75,7 +75,7 @@ final class PromoteFromWaitlist
             return true;
         }
 
-        $startsAt = CarbonImmutable::parse($occurrence->date->toDateString())->setTimeFromTimeString($occurrence->start_time);
+        $startsAt = $occurrence->startsAtMoment();
 
         if ($next->kind === ReservationKind::Makeup) {
             $credit = $this->freeSpots->makeupCreditFor($next->client, $startsAt);

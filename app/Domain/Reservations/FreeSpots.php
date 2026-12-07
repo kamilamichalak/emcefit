@@ -208,7 +208,7 @@ final class FreeSpots
 
         return $occurrences
             ->map(function (ClassSchedule $occurrence) use ($client, $creditList, $opens, $now): ?array {
-                $startsAt = CarbonImmutable::parse($occurrence->date->toDateString())->setTimeFromTimeString($occurrence->start_time);
+                $startsAt = $occurrence->startsAtMoment();
 
                 if (! $startsAt->isAfter($now)) {
                     return null;

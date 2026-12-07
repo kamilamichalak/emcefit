@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Wejście w grudniu z listopadowego karnetu otwartego (ważnego do 20.12) musi być widoczne
- * na pulpicie i w „Moich zajęciach” — z możliwością zwolnienia (Iga, 7.12.2026).
+ * na pulpicie i w „Moich zajęciach” — z możliwością zwolnienia (zgłoszenie 7.12.2026).
  */
 class PreviousMonthPassReservationsTest extends TestCase
 {

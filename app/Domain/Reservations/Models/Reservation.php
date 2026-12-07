@@ -234,7 +234,6 @@ class Reservation extends Model
      */
     public function startsAt(): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->classSchedule->date->toDateString())
-            ->setTimeFromTimeString($this->classSchedule->start_time);
+        return $this->classSchedule->startsAtMoment();
     }
 }

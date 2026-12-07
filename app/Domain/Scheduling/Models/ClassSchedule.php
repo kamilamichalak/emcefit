@@ -51,6 +51,18 @@ class ClassSchedule extends Model
         return $this->hasMany(Reservation::class);
     }
 
+    /**
+     * Moment rozpoczęcia zajęć. Godziny w grafiku są czasem polskim, a aplikacja liczy w UTC —
+     * bez tego „godzinę przed zajęciami” liczyło się godzinę za późno (zgłoszenie 7.12.2026).
+     */
+    public function startsAtMoment(): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse(
+            $this->date->toDateString().' '.$this->start_time,
+            config('app.class_timezone', 'Europe/Warsaw'),
+        )->setTimezone(config('app.timezone'));
+    }
+
     /** Godzina rozpoczecia w formacie H:i. */
     public function startsAt(): string
     {

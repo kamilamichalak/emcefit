@@ -30,7 +30,7 @@ final class BookFreeSpot
             $occurrence = ClassSchedule::query()->lockForUpdate()->with('classGroup')->findOrFail($occurrence->id);
             $occurrence->load('reservations');
 
-            $startsAt = CarbonImmutable::parse($occurrence->date->toDateString())->setTimeFromTimeString($occurrence->start_time);
+            $startsAt = $occurrence->startsAtMoment();
 
             if ($occurrence->status === ClassOccurrenceStatus::Cancelled) {
                 throw new DomainException('Te zajęcia zostały odwołane.');

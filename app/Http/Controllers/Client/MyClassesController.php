@@ -77,7 +77,7 @@ class MyClassesController extends Controller
      */
     /**
      * Zajęcia w tym miesiącu zapisane z innego karnetu — np. wejście z listopadowego
-     * karnetu otwartego, ważnego jeszcze w grudniu (Iga, 7.12.2026).
+     * karnetu otwartego, ważnego jeszcze w grudniu (zgłoszenie 7.12.2026).
      *
      * @return \Illuminate\Support\Collection<int, Reservation>
      */

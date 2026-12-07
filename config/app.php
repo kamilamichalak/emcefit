@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // strefa, w której są podane godziny zajęć w grafiku (czas studia)
+    'class_timezone' => env('CLASS_TIMEZONE', 'Europe/Warsaw'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
