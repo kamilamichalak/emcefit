@@ -153,6 +153,12 @@ class Reservation extends Model
 
     private function creditNote(MakeupCredit $credit): string
     {
+        if (! $credit->used && $credit->valid_until !== null) {
+            return $credit->valid_until->lt(now()->startOfDay())
+                ? 'odrobienie wygasło'
+                : 'do odrobienia do '.$credit->valid_until->locale('pl')->translatedFormat('j F');
+        }
+
         if (! $credit->used) {
             // wygasłe tylko odrobienie z minionego miesiąca; za zajęcia w kolejnym miesiącu
             // („do odrobienia w grudniu”) jeszcze nie działa, ale nie wygasło

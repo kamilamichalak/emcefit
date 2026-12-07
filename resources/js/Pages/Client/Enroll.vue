@@ -6,7 +6,7 @@ import { readableTextColor } from '@/Utils/color';
 import { iconComponent } from '@/Utils/classTypeIcons';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
-import { inMonth, inMonthKey, untilEndOf } from '@/Utils/months';
+import { inMonthKey } from '@/Utils/months';
 import { confirmDialog } from '@/Utils/dialog';
 
 const props = defineProps({
@@ -19,6 +19,7 @@ const props = defineProps({
     enrollmentOpen: { type: Boolean, default: false },
     alreadyEnrolled: { type: Boolean, default: false },
     makeupCredits: { type: Number, default: 0 },
+    makeupUntil: { type: String, default: null },
     openOffer: { type: Object, default: null },
     openRemaining: { type: Number, default: 0 },
     pricing: { type: Array, default: () => [] },
@@ -266,8 +267,31 @@ const clubCancelledCount = computed(() => {
     return n;
 });
 
+// Od 2027: przy tańszym (krótszym) karnecie tydzień bez żadnej obecności nie daje odrobień
+// — jak SubmitEnrollment na serwerze.
+const attendedWeeks = computed(() => {
+    const weeks = new Set();
+    for (const groupId of selected) {
+        for (const occ of occurrencesFor(groupId)) {
+            if (selectable(occ) && inPaidPeriod(occ) && !occ.cancelled && attendance[occ.id] !== false) weeks.add(weekStart(occ.date));
+        }
+    }
+    return weeks;
+});
+
+const occById = computed(() => {
+    const map = {};
+    for (const groupId of selected) for (const occ of occurrencesFor(groupId)) map[occ.id] = occ;
+    return map;
+});
+
+const makeupAbsences = computed(() => {
+    if (!priceInfo.value.shortened || props.month.value < '2027-01') return absences.value.length;
+    return absences.value.filter((id) => attendedWeeks.value.has(weekStart(occById.value[id].date))).length;
+});
+
 // łączna liczba zajęć, za które klient dostanie prawo do odrobienia
-const makeupCount = computed(() => absences.value.length + clubCancelledCount.value);
+const makeupCount = computed(() => makeupAbsences.value + clubCancelledCount.value);
 
 const changeMonth = (value) => {
     if (value === props.month.value) return;
@@ -374,7 +398,7 @@ const submit = () => {
                     class="flex items-center justify-between gap-3 rounded-lg bg-white p-4 text-sm text-gray-800 shadow-sm ring-1 ring-indigo-100 hover:bg-indigo-50"
                 >
                     <span v-if="makeupCredits > 0">
-                        Masz {{ makeupCredits }} {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia {{ inMonth() }}.
+                        Masz {{ makeupCredits }} {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia<template v-if="makeupUntil"> (najbliższe ważne do {{ makeupUntil }})</template>.
                     </span>
                     <span v-else>
                         Masz {{ openRemaining }} {{ openRemaining === 1 ? 'wejście' : (openRemaining < 5 ? 'wejścia' : 'wejść') }} do wykorzystania.
@@ -586,10 +610,14 @@ const submit = () => {
                             </div>
                             <div v-if="absences.length > 0">
                                 Nie możesz przyjść: {{ absences.length }}
-                                → <strong class="text-amber-800">{{ absences.length }} {{ plural(absences.length, 'odrobienie', 'odrobienia', 'odrobień') }}</strong>
+                                → <strong class="text-amber-800">{{ makeupAbsences }} {{ plural(makeupAbsences, 'odrobienie', 'odrobienia', 'odrobień') }}</strong>
+                                <span v-if="makeupAbsences < absences.length" class="block text-xs text-gray-500">
+                                    Za całe opuszczone tygodnie płacisz mniej (krótszy karnet), więc za nie nie ma odrobień.
+                                </span>
                             </div>
                             <div v-if="makeupCount > 0" class="text-xs text-gray-500">
-                                Odrobienia wykorzystasz {{ inMonthKey(month.value) }} na dowolnych zajęciach z wolnym miejscem. Cena się nie zmienia.
+                                <template v-if="month.value >= '2027-01'">Odrobienia wykorzystasz na dowolnych zajęciach z wolnym miejscem: za swoje nieobecności {{ inMonthKey(month.value) }}, za zajęcia odwołane przez studio do 30 dni po nich. Cena się nie zmienia.</template>
+                                <template v-else>Odrobienia wykorzystasz {{ inMonthKey(month.value) }} na dowolnych zajęciach z wolnym miejscem. Cena się nie zmienia.</template>
                             </div>
                         </div>
 

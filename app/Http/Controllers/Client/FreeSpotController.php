@@ -27,6 +27,7 @@ class FreeSpotController extends Controller
         $opens = $client ? $freeSpots->openEntitlements($client) : collect();
 
         return Inertia::render('Client/FreeSpots', [
+            'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client ? $freeSpots->makeupCreditsCount($client) : 0,
             'opens' => $opens->map(fn (array $open) => [
                 'type_name' => $open['membership']->membershipType->name,

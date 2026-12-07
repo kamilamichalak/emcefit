@@ -51,9 +51,9 @@ final class BookFreeSpot
             // pełne zajęcia → lista oczekujących; odrobienie/wejście zużyje się dopiero przy wskoczeniu
             $waitlist = $this->freeSpots->freeSeats($occurrence) <= 0;
 
-            $credit = $this->freeSpots->nextMakeupCredit($client);
+            $credit = $this->freeSpots->makeupCreditFor($client, $startsAt);
             $open = $this->freeSpots->openEntitlementFor($client, $startsAt);
-            $kind = $this->freeSpots->kindFor($startsAt, $credit ? 1 : 0, $open);
+            $kind = $this->freeSpots->kindFor($startsAt, $credit, $open);
 
             if ($kind === null) {
                 throw new DomainException('Nie masz już zajęć do odrobienia ani wejść do wykorzystania na ten termin.');

@@ -36,7 +36,7 @@ export function useReleaseReservation() {
 
         if (res.kind === 'odrobienie') {
             question = inGrace
-                ? `Zwolnić miejsce na te zajęcia odrabiane? Odrobienie wróci i wybierzesz inny termin ${inMonth(res.starts_at)}.`
+                ? 'Zwolnić miejsce na te zajęcia odrabiane? Odrobienie wróci i wybierzesz inny termin.'
                 : 'UWAGA: do zajęć ODRABIANYCH' + (res.makeup_for ? ` (za ${res.makeup_for})` : '') + ' została mniej niż godzina.\n\n' +
                   'Jeśli teraz zwolnisz miejsce, odrobienie przepadnie i nie odrobisz już tamtych zajęć.\n\n' +
                   'Na pewno zwolnić?';

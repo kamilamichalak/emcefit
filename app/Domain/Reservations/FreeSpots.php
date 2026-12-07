@@ -30,10 +30,32 @@ final class FreeSpots
     /** Statusy, które zajmują miejsce albo blokują ponowny zapis tej samej osoby. */
     private const ACTIVE = [ReservationStatus::Confirmed, ReservationStatus::PendingPayment, ReservationStatus::Waitlist];
 
-    /** Najstarsze niewykorzystane odrobienie ważne w bieżącym miesiącu. */
-    public function nextMakeupCredit(Client $client): ?MakeupCredit
+    /**
+     * Odrobienie, którym można zająć miejsce na zajęciach o danym terminie — to, które
+     * najwcześniej wygasa (najpierw miesięczne, potem z datą ważności).
+     */
+    public function makeupCreditFor(Client $client, CarbonImmutable $startsAt): ?MakeupCredit
     {
-        return $client->makeupCredits()->available()->orderBy('created_at')->orderBy('id')->first();
+        return $client->makeupCredits()->available()
+            ->with(['sourceReservation.classSchedule', 'client'])
+            ->orderByRaw('valid_until is not null')->orderBy('valid_until')
+            ->orderBy('created_at')->orderBy('id')
+            ->get()
+            ->first(fn (MakeupCredit $credit) => $credit->covers($startsAt));
+    }
+
+    /**
+     * Do kiedy najwcześniej trzeba wykorzystać odrobienie (np. „31 grudnia”) — null, gdy brak.
+     * Odrobienie miesięczne: koniec bieżącego miesiąca; za odwołanie przez studio (od 2027): data ważności.
+     */
+    public function makeupUntil(Client $client): ?string
+    {
+        $dates = $client->makeupCredits()->available()->get()
+            ->map(fn (MakeupCredit $c) => $c->valid_until
+                ? CarbonImmutable::parse($c->valid_until->toDateString())
+                : CarbonImmutable::now()->endOfMonth()->startOfDay());
+
+        return $dates->isEmpty() ? null : $dates->min()->locale('pl')->translatedFormat('j F');
     }
 
     public function makeupCreditsCount(Client $client): int
@@ -154,8 +176,13 @@ final class FreeSpots
             return collect();
         }
 
+        $creditList = $credits > 0
+            ? $client->makeupCredits()->available()->with(['sourceReservation.classSchedule', 'client'])->get()
+            : collect();
+
         $from = CarbonImmutable::today();
-        $to = collect([$credits > 0 ? $now->endOfMonth() : null])
+        $to = collect([$creditList->contains(fn (MakeupCredit $c) => $c->valid_until === null) ? $now->endOfMonth() : null])
+            ->merge($creditList->pluck('valid_until')->filter()->map(fn ($d) => CarbonImmutable::parse($d->toDateString())->endOfDay()))
             ->merge($opens->pluck('to'))
             ->filter()->max();
 
@@ -168,7 +195,7 @@ final class FreeSpots
             ->get();
 
         return $occurrences
-            ->map(function (ClassSchedule $occurrence) use ($client, $credits, $opens, $now): ?array {
+            ->map(function (ClassSchedule $occurrence) use ($client, $creditList, $opens, $now): ?array {
                 $startsAt = CarbonImmutable::parse($occurrence->date->toDateString())->setTimeFromTimeString($occurrence->start_time);
 
                 if (! $startsAt->isAfter($now)) {
@@ -181,7 +208,8 @@ final class FreeSpots
 
                 $free = $this->freeSeats($occurrence);
                 $open = $opens->first(fn (array $o) => $startsAt->betweenIncluded($o['from'], $o['to']));
-                $kind = $this->kindFor($startsAt, $credits, $open);
+                $credit = $creditList->first(fn (MakeupCredit $c) => $c->covers($startsAt));
+                $kind = $this->kindFor($startsAt, $credit, $open);
 
                 if ($kind === null) {
                     return null;
@@ -197,13 +225,13 @@ final class FreeSpots
 
     /**
      * Z czego skorzysta zapis na zajęcia w danym terminie: najpierw odrobienie (wygasa
-     * z końcem miesiąca), potem wejście z karnetu otwartego.
+     * najwcześniej), potem wejście z karnetu otwartego.
      *
      * @param  array{membership: Membership, remaining: int, from: CarbonImmutable, to: CarbonImmutable}|null  $open
      */
-    public function kindFor(CarbonImmutable $startsAt, int $credits, ?array $open): ?ReservationKind
+    public function kindFor(CarbonImmutable $startsAt, ?MakeupCredit $credit, ?array $open): ?ReservationKind
     {
-        if ($credits > 0 && $startsAt->isSameMonth(CarbonImmutable::now())) {
+        if ($credit !== null && $credit->covers($startsAt)) {
             return ReservationKind::Makeup;
         }
 

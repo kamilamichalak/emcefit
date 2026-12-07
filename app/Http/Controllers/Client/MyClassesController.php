@@ -40,6 +40,7 @@ class MyClassesController extends Controller
         return Inertia::render('Client/MyClasses', [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F Y')],
             'monthOptions' => $this->monthOptions(),
+            'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
                 ? $client->makeupCredits()->available()->count()
                 : 0,

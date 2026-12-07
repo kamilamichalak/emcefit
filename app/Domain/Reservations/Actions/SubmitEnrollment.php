@@ -6,6 +6,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Memberships\Models\Membership;
 use App\Domain\Memberships\Models\MembershipType;
 use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Reservations\MakeupRules;
 use App\Domain\Reservations\Models\MakeupCredit;
 use App\Domain\Reservations\Models\Reservation;
 use App\Domain\Scheduling\Enums\ClassOccurrenceStatus;
@@ -69,9 +70,17 @@ final class SubmitEnrollment
             $absent = array_flip($absentScheduleIds);
             $now = now();
 
+            // tygodnie, w których klientka będzie choć raz — przy tańszym karnecie (krótszy wariant)
+            // nieobecność w tygodniu bez żadnej obecności nie daje odrobienia (zasady od 2027)
+            $attendedWeeks = $occurrences
+                ->reject(fn (ClassSchedule $o) => $o->status === ClassOccurrenceStatus::Cancelled || isset($absent[$o->id]))
+                ->map(fn (ClassSchedule $o) => CarbonImmutable::parse($o->date->toDateString())->startOfWeek()->toDateString())
+                ->unique()->flip();
+            $shortened = $firstEntryDate !== null;
+
             foreach ($occurrences as $occurrence) {
-                $skipped = $occurrence->status === ClassOccurrenceStatus::Cancelled
-                    || isset($absent[$occurrence->id]);
+                $clubCancelled = $occurrence->status === ClassOccurrenceStatus::Cancelled;
+                $skipped = $clubCancelled || isset($absent[$occurrence->id]);
 
                 $reservation = Reservation::create([
                     'client_id' => $client->id,
@@ -81,12 +90,19 @@ final class SubmitEnrollment
                     'reported_at' => $now,
                 ]);
 
-                if ($skipped) {
+                $weekPaidLess = $shortened
+                    && ! $clubCancelled
+                    && MakeupRules::appliesTo($occurrence->date)
+                    && ! isset($attendedWeeks[CarbonImmutable::parse($occurrence->date->toDateString())->startOfWeek()->toDateString()]);
+
+                if ($skipped && ! $weekPaidLess) {
                     $credit = new MakeupCredit([
                         'client_id' => $client->id,
                         'source_reservation_id' => $reservation->id,
-                        'expires_end_of_month' => true,
                         'used' => false,
+                        ...($clubCancelled
+                            ? MakeupRules::studioCancellation($occurrence->date)
+                            : ['expires_end_of_month' => true, 'valid_until' => null]),
                     ]);
                     // odrobienie ważne w miesiącu zajęć, nie w miesiącu, w którym się zapisała
                     $credit->created_at = CarbonImmutable::now()->max(CarbonImmutable::parse($occurrence->date->toDateString())->startOfMonth());

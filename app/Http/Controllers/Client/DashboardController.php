@@ -77,6 +77,7 @@ class DashboardController extends Controller
                 'enrollment_open' => EnrollmentWindow::isOpenFor($nextMonth),
                 'membership' => $next ? self::presentMembership($next, $nextMonth) : null,
             ],
+            'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
                 ? $client->makeupCredits()->available()->count()
                 : 0,

@@ -5,13 +5,13 @@ import { readableTextColor } from '@/Utils/color';
 import { iconComponent } from '@/Utils/classTypeIcons';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useReleaseReservation } from '@/Utils/releaseReservation';
-import { inMonth, inMonthKey, untilEndOf } from '@/Utils/months';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
     month: { type: Object, required: true },
     monthOptions: { type: Array, default: () => [] },
     makeupCredits: { type: Number, default: 0 },
+    makeupUntil: { type: String, default: null },
     openRemaining: { type: Number, default: 0 },
     membership: { type: Object, default: null },
 });
@@ -97,7 +97,7 @@ const reservationBadge = {
                     class="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-900 hover:bg-indigo-100"
                 >
                     <span v-if="makeupCredits > 0">
-                        Masz {{ makeupCredits }} {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia {{ inMonth() }}.
+                        Masz {{ makeupCredits }} {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia<template v-if="makeupUntil"> (najbliższe ważne do {{ makeupUntil }})</template>.
                     </span>
                     <span v-else>Masz {{ openRemaining }} {{ openRemaining === 1 ? 'wejście' : (openRemaining < 5 ? 'wejścia' : 'wejść') }} do wykorzystania.</span>
                     <span class="shrink-0 font-semibold">{{ makeupCredits > 0 ? 'Odrób zajęcia →' : 'Zapisz się →' }}</span>

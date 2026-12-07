@@ -78,9 +78,9 @@ final class PromoteFromWaitlist
         $startsAt = CarbonImmutable::parse($occurrence->date->toDateString())->setTimeFromTimeString($occurrence->start_time);
 
         if ($next->kind === ReservationKind::Makeup) {
-            $credit = $this->freeSpots->nextMakeupCredit($next->client);
+            $credit = $this->freeSpots->makeupCreditFor($next->client, $startsAt);
 
-            if ($credit === null || ! $startsAt->isSameMonth(CarbonImmutable::now())) {
+            if ($credit === null) {
                 $next->update(['status' => ReservationStatus::Released]);
 
                 return false;

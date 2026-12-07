@@ -3,6 +3,7 @@
 namespace App\Domain\Reservations\Models;
 
 use App\Domain\Clients\Models\Client;
+use Carbon\CarbonImmutable;
 use Database\Factories\MakeupCreditFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ class MakeupCredit extends Model
         'client_id',
         'source_reservation_id',
         'expires_end_of_month',
+        'valid_until',
         'used',
     ];
 
@@ -26,6 +28,7 @@ class MakeupCredit extends Model
     {
         return [
             'expires_end_of_month' => 'boolean',
+            'valid_until' => 'date',
             'used' => 'boolean',
         ];
     }
@@ -52,16 +55,43 @@ class MakeupCredit extends Model
     }
 
     /**
-     * Kredyty do wykorzystania: niewykorzystane i (bezterminowe albo z bieżącego
-     * miesiąca — data utworzenia = miesiąc zajęć, za które przysługuje odrobienie).
+     * Kredyty do wykorzystania: niewykorzystane i
+     * - z datą ważności (odwołanie przez studio od 2027) — do tej daty włącznie,
+     * - bez niej — bezterminowe albo z bieżącego miesiąca (data utworzenia = miesiąc zajęć).
      */
     public function scopeAvailable(Builder $query): Builder
     {
         return $query
             ->where('used', false)
             ->where(fn (Builder $inner) => $inner
-                ->where('expires_end_of_month', false)
-                // ważne tylko w swoim miesiącu — odrobienie za grudzień nie działa w listopadzie
-                ->orWhereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]));
+                ->where(fn (Builder $q) => $q->whereNotNull('valid_until')->whereDate('valid_until', '>=', now()->toDateString()))
+                ->orWhere(fn (Builder $q) => $q->whereNull('valid_until')->where(fn (Builder $old) => $old
+                    ->where('expires_end_of_month', false)
+                    // ważne tylko w swoim miesiącu — odrobienie za grudzień nie działa w listopadzie
+                    ->orWhereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]))));
+    }
+
+    /**
+     * Czy tym odrobieniem można zająć miejsce na zajęciach o danym terminie.
+     * Stara zasada: tylko w bieżącym miesiącu. Nowa (z datą ważności): do daty ważności;
+     * zajęcia w innym miesiącu niż odwołane — tylko z karnetem na tamten miesiąc.
+     */
+    public function covers(CarbonImmutable $startsAt): bool
+    {
+        if ($this->valid_until === null) {
+            return $startsAt->isSameMonth(CarbonImmutable::now());
+        }
+
+        if ($startsAt->startOfDay()->gt(CarbonImmutable::parse($this->valid_until->toDateString()))) {
+            return false;
+        }
+
+        $sourceDate = $this->sourceReservation?->classSchedule?->date;
+
+        if ($sourceDate === null || $startsAt->isSameMonth($sourceDate)) {
+            return true;
+        }
+
+        return $this->client->hasMembershipOn($startsAt);
     }
 }

@@ -513,7 +513,7 @@ const membershipBadge = (membership) => {
                                     </td>
                                     <td class="px-4 py-2 text-gray-600">{{ credit.granted_at || '—' }}</td>
                                     <td class="px-4 py-2 text-gray-500">
-                                        {{ credit.expires_end_of_month ? 'do końca miesiąca' : 'bezterminowo' }}
+                                        {{ credit.valid_until ? `do ${credit.valid_until}` : (credit.expires_end_of_month ? 'do końca miesiąca' : 'bezterminowo') }}
                                     </td>
                                     <td class="px-4 py-2">
                                         <span

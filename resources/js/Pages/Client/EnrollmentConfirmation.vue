@@ -76,7 +76,7 @@ const money = (value) =>
                         <p class="mt-2 text-xs text-gray-500">
                             {{ pendingCount }} zajęć do opłacenia {{ monthIn }}.
                             <template v-if="makeupCount > 0">
-                                {{ makeupCount }} do odrobienia {{ monthIn }} (nieobecności / odwołane przez studio).
+                                {{ makeupCount }} do odrobienia (nieobecności / odwołane przez studio).
                             </template>
                         </p>
                     </div>

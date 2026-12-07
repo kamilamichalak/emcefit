@@ -105,6 +105,31 @@ class Client extends Model
         return $this->hasMany(MakeupCredit::class);
     }
 
+    /**
+     * Czy klientka ma karnet obejmujący dany dzień: zamknięty na ten miesiąc albo
+     * karnet z datą końca, w której ten dzień się mieści.
+     */
+    public function hasMembershipOn(\Carbon\CarbonInterface $day): bool
+    {
+        $date = $day->toDateString();
+
+        return $this->membershipOnCache[$date] ??= $this->queryMembershipOn($date);
+    }
+
+    /** @var array<string, bool> wynik hasMembershipOn na czas jednego żądania (lista wolnych miejsc pyta o wiele terminów) */
+    private array $membershipOnCache = [];
+
+    private function queryMembershipOn(string $date): bool
+    {
+        $monthStart = \Carbon\CarbonImmutable::parse($date)->startOfMonth()->toDateString();
+
+        return $this->memberships()
+            ->where(fn ($q) => $q
+                ->whereDate('start_date', $monthStart)
+                ->orWhere(fn ($q) => $q->whereNotNull('end_date')->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date)))
+            ->exists();
+    }
+
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);

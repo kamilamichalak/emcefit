@@ -99,6 +99,7 @@ class EnrollmentController extends Controller
             'alreadyEnrolled' => $alreadyEnrolled,
             // skrót do „Wolnych miejsc”, gdy klientka ma zgłoszenie, a coś do odrobienia/wykorzystania
             'openOffer' => $this->openOffer($month),
+            'makeupUntil' => $client && $alreadyEnrolled ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client && $alreadyEnrolled ? $freeSpots->makeupCreditsCount($client) : 0,
             'openRemaining' => $client && $alreadyEnrolled ? ($freeSpots->openEntitlement($client)['remaining'] ?? 0) : 0,
             'pricing' => $this->pricing(),

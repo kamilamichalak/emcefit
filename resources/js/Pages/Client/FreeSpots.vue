@@ -3,11 +3,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { confirmDialog } from '@/Utils/dialog';
-import { inMonth, inMonthKey, untilEndOf } from '@/Utils/months';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
     makeupCredits: { type: Number, default: 0 },
+    makeupUntil: { type: String, default: null },
     opens: { type: Array, default: () => [] },
     days: { type: Array, default: () => [] },
 });
@@ -65,7 +65,7 @@ const book = async (day, item) => {
                     <template v-if="hasEntitlement">
                         <p v-if="makeupCredits > 0" class="text-gray-800">
                             Masz <strong>{{ makeupCredits }}</strong>
-                            {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia {{ inMonth() }} — {{ untilEndOf() }}.
+                            {{ makeupCredits === 1 ? 'zajęcia' : 'zajęć' }} do odrobienia<template v-if="makeupUntil"> — najbliższe ważne do {{ makeupUntil }}</template>.
                         </p>
                         <p v-for="(open, i) in opens" :key="i" class="text-gray-800" :class="makeupCredits > 0 || i > 0 ? 'mt-1' : ''">
                             {{ open.type_name }}: zostało <strong>{{ open.remaining }}</strong>

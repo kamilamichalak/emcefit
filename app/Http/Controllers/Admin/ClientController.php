@@ -189,10 +189,11 @@ class ClientController extends Controller
         $makeupCredits = $client->makeupCredits
             ->sortByDesc(fn ($credit) => [$credit->created_at?->timestamp ?? 0, $credit->id])
             ->map(function ($credit) use ($monthStart): array {
-                $expired = ! $credit->used
-                    && $credit->expires_end_of_month
-                    && $credit->created_at !== null
-                    && $credit->created_at->lt($monthStart);
+                $expired = ! $credit->used && ($credit->valid_until
+                    ? $credit->valid_until->lt(now()->startOfDay())
+                    : $credit->expires_end_of_month
+                        && $credit->created_at !== null
+                        && $credit->created_at->lt($monthStart));
 
                 $source = $credit->sourceReservation?->classSchedule;
 
@@ -202,6 +203,7 @@ class ClientController extends Controller
                     'source_type_name' => $credit->sourceReservation?->classSchedule?->classGroup?->classType?->name,
                     'granted_at' => $credit->created_at?->toDateString(),
                     'expires_end_of_month' => $credit->expires_end_of_month,
+                    'valid_until' => $credit->valid_until?->format('j.m.Y'),
                     'state' => $credit->used ? 'used' : ($expired ? 'expired' : 'available'),
                 ];
             })

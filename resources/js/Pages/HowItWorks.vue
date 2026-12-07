@@ -38,7 +38,7 @@ const steps = [
     },
     {
         title: 'Odrabianie',
-        text: 'Kliknij „Odrób zajęcia” i wybierz dowolne zajęcia z wolnym miejscem. Gdy studio odwoła Twoje zajęcia, odrobienie dostaniesz automatycznie. Zmiana planów? Zwolnij zajęcia odrabiane co najmniej godzinę przed — odrobienie wróci i wybierzesz inny termin do końca miesiąca.',
+        text: 'Kliknij „Odrób zajęcia” i wybierz dowolne zajęcia z wolnym miejscem. Gdy studio odwoła Twoje zajęcia, odrobienie dostaniesz automatycznie (od stycznia 2027 jest ważne do 30 dni po odwołanych zajęciach, a w kolejnym miesiącu — jeśli masz na niego karnet). Zmiana planów? Zwolnij zajęcia odrabiane co najmniej godzinę przed — odrobienie wróci i wybierzesz inny termin, póki jest ważne.',
         img: '7-wolne-miejsca.png',
     },
     {

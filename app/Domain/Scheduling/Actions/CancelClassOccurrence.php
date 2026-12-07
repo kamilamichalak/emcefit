@@ -5,6 +5,7 @@ namespace App\Domain\Scheduling\Actions;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Reservations\Enums\ReservationKind;
 use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Reservations\MakeupRules;
 use App\Domain\Reservations\Models\MakeupCredit;
 use App\Domain\Reservations\Models\Reservation;
 use App\Domain\Scheduling\Enums\ClassOccurrenceStatus;
@@ -78,10 +79,11 @@ final class CancelClassOccurrence
                     $credit = new MakeupCredit([
                         'client_id' => $reservation->client_id,
                         'source_reservation_id' => $reservation->id,
-                        'expires_end_of_month' => true,
                         'used' => false,
+                        ...MakeupRules::studioCancellation($occurrence->date),
                     ]);
-                    $credit->created_at = $creditCreatedAt;
+                    // od 2027: ważne od ogłoszenia odwołania (teraz); wcześniej — w miesiącu zajęć
+                    $credit->created_at = MakeupRules::appliesTo($occurrence->date) ? now() : $creditCreatedAt;
                     $credit->save();
                     $notify[] = $reservation->client;
                 }
