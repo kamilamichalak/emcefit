@@ -11,6 +11,14 @@ final class PolishMonth
 
     private const GENITIVE = [1 => 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 
+    private const NOMINATIVE = [1 => 'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+
+    /** „styczeń” — np. „karnet na styczeń”. */
+    public static function nominative(?CarbonInterface $date): string
+    {
+        return $date ? self::NOMINATIVE[$date->month] : 'kolejny miesiąc';
+    }
+
     public static function in(CarbonInterface $date): string
     {
         return 'w '.self::LOCATIVE[$date->month];

@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/Utils/dialog';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import EnrollmentFollowUpPanel from '@/Components/Admin/EnrollmentFollowUpPanel.vue';
@@ -19,6 +20,7 @@ const props = defineProps({
     clientsTotal: { type: Number, default: 0 },
     followUp: { type: Object, default: null },
     paymentsCurrent: { type: Object, default: null },
+    refundsDue: { type: Array, default: () => [] },
 });
 
 const money = (value) =>
@@ -30,6 +32,12 @@ const settlePayment = (payment) => {
         { status: 'zaksiegowana' },
         { preserveScroll: true },
     );
+};
+
+const markRefunded = async (row) => {
+    if (await confirmDialog(`Oddałaś ${row.client_name} ${row.amount} zł? Oznaczę odliczenie jako zwrócone.`, { confirmText: 'Tak, zwrócone' })) {
+        router.post(route('admin.deductions.refund', row.id), {}, { preserveScroll: true });
+    }
 };
 
 const openEnrollment = () => {
@@ -87,6 +95,27 @@ const daysWaitingClass = (days) =>
 
                 <div v-if="$page.props.flash?.error" class="rounded-md bg-red-50 p-4 text-sm text-red-800">
                     {{ $page.props.flash.error }}
+                </div>
+
+                <!-- Odliczenia do zwrotu: klientka nie zapisała się przez 2 miesiące -->
+                <div v-if="refundsDue.length" class="overflow-x-auto rounded-lg bg-white shadow-sm">
+                    <div class="border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-700">
+                        Do zwrotu — odliczenia za odwołane zajęcia (brak zapisu przez 2 miesiące)
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-for="row in refundsDue" :key="row.id">
+                                <td class="px-5 py-2">
+                                    <Link :href="route('admin.clients.show', row.client_id)" class="font-medium text-indigo-700 hover:underline">{{ row.client_name }}</Link>
+                                    <div class="text-xs text-gray-500">za {{ row.source }} · odliczenie od {{ row.deducted_at }}</div>
+                                </td>
+                                <td class="px-5 py-2 font-semibold text-gray-900">{{ money(row.amount) }}</td>
+                                <td class="px-5 py-2 text-right">
+                                    <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="markRefunded(row)">Zwrócone</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <!-- Domykanie zapisów: kto się nie zapisał, kto nie zapłacił -->

@@ -6,6 +6,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Memberships\Models\Membership;
 use App\Domain\Memberships\Models\MembershipType;
 use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Reservations\Deductions;
 use App\Domain\Reservations\MakeupRules;
 use App\Domain\Reservations\Models\MakeupCredit;
 use App\Domain\Reservations\Models\Reservation;
@@ -109,6 +110,12 @@ final class SubmitEnrollment
                     $credit->save();
                 }
             }
+
+            // odliczenia (od 2027): prawo do odliczenia za odwołania w tym karnecie + odjęcie
+            // czekających odliczeń z poprzednich miesięcy od ceny
+            $deductions = app(Deductions::class);
+            $deductions->assign($membership);
+            $deductions->applyTo($membership);
 
             return $membership->load(['membershipType', 'classGroups.classType', 'reservations']);
         });

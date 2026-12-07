@@ -45,6 +45,7 @@ const makeupState = (state) =>
         available: { class: 'bg-green-100 text-green-800', label: 'Do wykorzystania' },
         awaiting_payment: { class: 'bg-amber-100 text-amber-800', label: 'Czeka na wpłatę' },
         used: { class: 'bg-gray-100 text-gray-500', label: 'Wykorzystane' },
+        deducted: { class: 'bg-emerald-100 text-emerald-800', label: 'Odliczenie' },
         expired: { class: 'bg-red-100 text-red-700', label: 'Wygasłe' },
     })[state] ?? { class: 'bg-gray-100 text-gray-600', label: state };
 
@@ -523,6 +524,12 @@ const membershipBadge = (membership) => {
                                         >
                                             {{ makeupState(credit.state).label }}
                                         </span>
+                                        <div v-if="credit.state === 'deducted'" class="mt-0.5 text-xs text-gray-600">
+                                            {{ credit.deduction_amount }} zł · {{ credit.deduction_note }}
+                                        </div>
+                                        <div v-else-if="credit.deduction_amount && credit.state === 'available'" class="mt-0.5 text-xs text-gray-500">
+                                            albo odliczenie {{ credit.deduction_amount }} zł
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr v-if="makeupCredits.length === 0">

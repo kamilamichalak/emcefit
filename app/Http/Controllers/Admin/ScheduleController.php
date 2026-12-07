@@ -63,6 +63,10 @@ class ScheduleController extends Controller
                     'trainer_name' => $occurrence->classGroup->trainer?->user?->name,
                     'capacity' => $occurrence->classGroup->capacity,
                     'cancellation_reason' => $occurrence->cancellation_reason,
+                    'holiday' => $occurrence->holiday,
+                    // od 2027 przy odwołaniu pytamy, czy to święto (bez odliczeń); podpowiedź dla dni wolnych
+                    'asks_holiday' => \App\Domain\Reservations\MakeupRules::appliesTo($occurrence->date),
+                    'public_holiday' => \App\Support\PolishHolidays::is($occurrence->date),
                     'reservations' => $reservations,
                     'confirmed_count' => $reservations->where('status', ReservationStatus::Confirmed->value)->count(),
                     'waitlist_count' => $reservations->where('status', ReservationStatus::Waitlist->value)->count(),
@@ -173,7 +177,7 @@ class ScheduleController extends Controller
 
     public function cancelOccurrence(CancelClassOccurrenceRequest $request, ClassSchedule $occurrence, CancelClassOccurrence $cancelClassOccurrence): RedirectResponse
     {
-        $cancelClassOccurrence->cancel($occurrence, $request->reason(), $request->notify());
+        $cancelClassOccurrence->cancel($occurrence, $request->reason(), $request->notify(), $request->holiday());
 
         return back()->with('success', $request->notify()
             ? 'Zajęcia odwołane. Zapisane klientki dostały maila i odrobienie.'

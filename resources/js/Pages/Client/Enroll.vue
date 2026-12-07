@@ -23,6 +23,7 @@ const props = defineProps({
     openOffer: { type: Object, default: null },
     openRemaining: { type: Number, default: 0 },
     pricing: { type: Array, default: () => [] },
+    pendingDeductions: { type: Array, default: () => [] },
     previous: { type: Object, default: null },
     ctx: {
         type: Object,
@@ -159,6 +160,18 @@ const weekStats = computed(() => {
         if (weeks[key].attend) attend += 1;
     }
     return { total, attend };
+});
+
+// Odliczenia za odwołane zajęcia (od 2027): odejmowane po kolei, dopóki cena zostaje powyżej zera — jak na serwerze.
+const deduction = computed(() => {
+    if (!(priceInfo.value.state === 'ok' || priceInfo.value.state === 'fallback') || !props.pendingDeductions.length) return null;
+    const price = Number(priceInfo.value.price);
+    let applied = 0;
+    for (const amount of props.pendingDeductions) {
+        if (price - applied - amount <= 0) break;
+        applied += amount;
+    }
+    return applied > 0 ? { applied, due: price - applied } : null;
 });
 
 const weeksLabel = (n) => `${n} ${n === 1 ? 'tydzień' : n >= 2 && n <= 4 ? 'tygodnie' : 'tygodni'}`;
@@ -576,6 +589,14 @@ const submit = () => {
                                     {{ money(priceInfo.price) }}
                                     <span class="text-sm font-normal text-gray-400">{{ priceInfo.per }}</span>
                                 </div>
+                                <div v-if="deduction" class="mt-2 space-y-0.5 text-sm">
+                                    <div class="flex justify-between text-emerald-700">
+                                        <span>Odliczenie za odwołane zajęcia</span><span>−{{ money(deduction.applied) }}</span>
+                                    </div>
+                                    <div class="flex justify-between font-semibold text-gray-900">
+                                        <span>Do zapłaty</span><span>{{ money(deduction.due) }}</span>
+                                    </div>
+                                </div>
                                 <p v-if="priceInfo.shortened" class="mt-1 text-xs text-emerald-700">
                                     Pominięte całe tygodnie — dobrano krótszy pakiet.
                                 </p>
@@ -671,7 +692,7 @@ const submit = () => {
                     <div class="text-sm">
                         <div class="text-gray-500">{{ count }} × w tygodniu</div>
                         <div v-if="priceInfo.state === 'ok' || priceInfo.state === 'fallback'" class="font-semibold text-gray-900">
-                            {{ money(priceInfo.price) }} <span class="font-normal text-gray-400">{{ priceInfo.per }}</span>
+                            {{ money(deduction ? deduction.due : priceInfo.price) }} <span class="font-normal text-gray-400">{{ deduction ? 'po odliczeniu' : priceInfo.per }}</span>
                         </div>
                         <div v-else class="text-xs text-amber-700">Za dużo zajęć — odznacz część.</div>
                     </div>

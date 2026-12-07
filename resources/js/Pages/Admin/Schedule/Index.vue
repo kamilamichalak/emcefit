@@ -111,6 +111,15 @@ const cancelOccurrence = async (item) => {
         required: true,
     });
     if (!reason) return;
+    // Od 2027: za święto tylko odrobienie, za zwykłe odwołanie — odrobienie albo odliczenie.
+    let holiday = false;
+    if (item.asks_holiday) {
+        holiday = await confirmDialog(
+            (item.public_holiday ? 'To dzień ustawowo wolny. ' : '') +
+                'Czy to odwołanie z powodu święta?\nŚwięto: dziewczyny dostaną tylko odrobienie.\nZwykłe odwołanie: odrobienie, a gdy zostanie im mniej niż 4 pełne tygodnie — także możliwość odliczenia.',
+            { confirmText: 'Tak, święto', cancelText: 'Nie, zwykłe odwołanie' },
+        );
+    }
     // Mail do zapisanych tylko na wyraźne „tak” — gdy Majka uprzedziła na grupie, nie wysyłamy.
     const notify = await confirmDialog(
         `Powiadomić mailem dziewczyny zapisane na te zajęcia?\nOdrobienie dostaną w obu przypadkach.`,
@@ -118,7 +127,7 @@ const cancelOccurrence = async (item) => {
     );
     router.patch(
         route('admin.schedule.occurrences.cancel', item.id),
-        { reason: reason.trim(), notify },
+        { reason: reason.trim(), notify, holiday },
         { preserveScroll: true },
     );
 };
@@ -337,6 +346,7 @@ const restoreOccurrence = async (item) => {
                                         <template v-if="item.status === 'odwolane'">
                                             <span class="font-medium text-red-700">Odwołane</span>
                                             <span v-if="item.cancellation_reason"> — {{ item.cancellation_reason }}</span>
+                                            <span v-if="item.holiday" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">święto</span>
                                         </template>
                                         <span v-else>Planowane</span>
                                     </td>

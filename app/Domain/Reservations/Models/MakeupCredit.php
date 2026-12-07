@@ -23,6 +23,10 @@ class MakeupCredit extends Model
         'expires_end_of_month',
         'valid_until',
         'used',
+        'deduction_amount',
+        'deducted_at',
+        'deduction_membership_id',
+        'refunded_at',
     ];
 
     protected function casts(): array
@@ -31,6 +35,9 @@ class MakeupCredit extends Model
             'expires_end_of_month' => 'boolean',
             'valid_until' => 'date',
             'used' => 'boolean',
+            'deduction_amount' => 'decimal:2',
+            'deducted_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 
@@ -48,6 +55,12 @@ class MakeupCredit extends Model
     public function consumer(): HasOne
     {
         return $this->hasOne(Reservation::class, 'makeup_credit_id');
+    }
+
+    /** Karnet, w którym odliczenie odjęto od ceny. */
+    public function deductionMembership(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\Memberships\Models\Membership::class, 'deduction_membership_id');
     }
 
     public function sourceReservation(): BelongsTo

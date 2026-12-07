@@ -173,8 +173,34 @@ class Reservation extends Model
         return $note;
     }
 
+    /**
+     * Propozycja zamiany odrobienia na odliczenie (od 2027) — null, gdy nie przysługuje.
+     *
+     * @return array{credit_id: int, amount: int}|null
+     */
+    public function deductionOffer(): ?array
+    {
+        $credit = $this->kind === ReservationKind::Fixed ? $this->makeupCredit : null;
+
+        if ($credit === null || ! app(\App\Domain\Reservations\Deductions::class)->canConvert($credit)) {
+            return null;
+        }
+
+        return ['credit_id' => $credit->id, 'amount' => (int) $credit->deduction_amount];
+    }
+
     private function baseCreditNote(MakeupCredit $credit): string
     {
+        if ($credit->deducted_at !== null) {
+            $amount = (int) $credit->deduction_amount;
+
+            return match (true) {
+                $credit->refunded_at !== null => "zamienione na odliczenie — studio zwróciło {$amount} zł",
+                $credit->deduction_membership_id !== null => "odliczone {$amount} zł od karnetu na ".PolishMonth::nominative($credit->deductionMembership?->start_date),
+                default => "zamienione na odliczenie {$amount} zł — odejmiemy je przy najbliższym zapisie",
+            };
+        }
+
         if (! $credit->used && $credit->valid_until !== null) {
             return $credit->valid_until->lt(now()->startOfDay())
                 ? 'odrobienie wygasło'

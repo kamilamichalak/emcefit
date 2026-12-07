@@ -211,6 +211,15 @@ final class AdminDashboardSummary
             'followUp' => $enrollmentOpen ? app(EnrollmentFollowUp::class)->forMonth($upcoming) : null,
             // bieżący miesiąc: „Zapisane, bez wpłaty” zostaje, dopóki są nieopłacone karnety
             'paymentsCurrent' => $currentUnpaid,
+            // odliczenia bez zapisu przez 2 miesiące — Majka oddaje pieniądze
+            'refundsDue' => app(\App\Domain\Reservations\Deductions::class)->refundsDue()->map(fn (MakeupCredit $c): array => [
+                'id' => $c->id,
+                'client_id' => $c->client_id,
+                'client_name' => $c->client->user->name,
+                'amount' => (int) $c->deduction_amount,
+                'source' => trim(($c->sourceReservation?->classSchedule?->classGroup?->classType?->name ?? '').' '.($c->sourceReservation?->classSchedule?->date->format('j.m.Y') ?? '')),
+                'deducted_at' => $c->deducted_at->format('j.m.Y'),
+            ])->values(),
             'clientsActive' => Client::where('status', ClientStatus::Active)->count(),
             'clientsTotal' => Client::count(),
         ];

@@ -19,6 +19,7 @@ class CancelClassOccurrenceRequest extends FormRequest
         return [
             'reason' => ['required', 'string', 'max:255'],
             'notify' => ['sometimes', 'boolean'],
+            'holiday' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -36,6 +37,12 @@ class CancelClassOccurrenceRequest extends FormRequest
     public function notify(): bool
     {
         return $this->boolean('notify');
+    }
+
+    /** Święto — za odwołanie tylko odrobienie, bez odliczenia (od 2027). */
+    public function holiday(): bool
+    {
+        return $this->boolean('holiday');
     }
 
     public function reason(): string

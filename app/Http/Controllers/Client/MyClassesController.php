@@ -23,6 +23,9 @@ class MyClassesController extends Controller
     public function index(Request $request, FreeSpots $freeSpots): Response
     {
         $client = $request->user()->client;
+        if ($client) {
+            app(\App\Domain\Reservations\Deductions::class)->convertExpired($client);
+        }
         $month = $this->targetMonth($request->query('month'));
 
         $membership = $client?->memberships()
@@ -40,6 +43,7 @@ class MyClassesController extends Controller
         return Inertia::render('Client/MyClasses', [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F Y')],
             'monthOptions' => $this->monthOptions(),
+            'pendingDeduction' => $client ? (int) app(\App\Domain\Reservations\Deductions::class)->pendingTotal($client) : 0,
             'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
             'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
@@ -96,6 +100,7 @@ class MyClassesController extends Controller
                         'kind' => $reservation->kind->value,
                         'makeup_for' => $reservation->makeupSourceLabel(),
                         'release_note' => $reservation->releaseNote() ?? $reservation->cancelledNote(),
+                        'deduction' => $reservation->deductionOffer(),
                         'class_cancelled' => $reservation->isClassCancelled() && $reservation->status !== ReservationStatus::Released,
                         'cancellable' => $reservation->isReleasableByClient()
                             && ! $reservation->isClassCancelled()

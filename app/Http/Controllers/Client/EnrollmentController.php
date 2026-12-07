@@ -38,6 +38,15 @@ class EnrollmentController extends Controller
 {
     use ResolvesMonth;
 
+    /** @return list<int> kwoty odliczeń czekających na odjęcie, w kolejności odejmowania */
+    private function pendingDeductions(Client $client): array
+    {
+        $deductions = app(\App\Domain\Reservations\Deductions::class);
+        $deductions->convertExpired($client);
+
+        return $deductions->pending($client)->map(fn ($c) => (int) $c->deduction_amount)->values()->all();
+    }
+
     public function create(Request $request, FreeSpots $freeSpots, ?Client $client = null): Response
     {
         $month = $this->targetMonth($request->query('month'));
@@ -103,6 +112,8 @@ class EnrollmentController extends Controller
             'makeupCredits' => $client && $alreadyEnrolled ? $freeSpots->makeupCreditsCount($client) : 0,
             'openRemaining' => $client && $alreadyEnrolled ? ($freeSpots->openEntitlement($client)['remaining'] ?? 0) : 0,
             'pricing' => $this->pricing(),
+            // odliczenia za odwołane zajęcia (od 2027) — odejmowane od ceny przy zapisie
+            'pendingDeductions' => $client && ! $alreadyEnrolled ? $this->pendingDeductions($client) : [],
             'previous' => $client ? $this->previousPlan($client, $month, $classGroups) : null,
             'ctx' => $this->context($request),
         ]);
@@ -269,6 +280,7 @@ class EnrollmentController extends Controller
         }
 
         $membership = $assign->handle($client, new MembershipData($offer['type_id'], $month->startOfMonth()->toDateString(), null, null, null));
+        app(\App\Domain\Reservations\Deductions::class)->applyTo($membership);
 
         ClientMailer::send($client, new EnrollmentSubmittedMail($membership), 'enrollment_submitted');
 

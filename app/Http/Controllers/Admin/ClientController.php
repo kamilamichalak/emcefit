@@ -75,6 +75,8 @@ class ClientController extends Controller
 
     public function show(Client $client): Response
     {
+        app(\App\Domain\Reservations\Deductions::class)->convertExpired($client);
+
         $client->load([
             'user:id,name,email',
             'memberships' => fn ($query) => $query->latest('id')->with([
@@ -205,7 +207,15 @@ class ClientController extends Controller
                     'granted_at' => $credit->created_at?->toDateString(),
                     'expires_end_of_month' => $credit->expires_end_of_month,
                     'valid_until' => $credit->valid_until?->format('j.m.Y'),
+                    'deduction_amount' => $credit->deduction_amount !== null ? (int) $credit->deduction_amount : null,
+                    'deduction_note' => match (true) {
+                        $credit->deducted_at === null => null,
+                        $credit->refunded_at !== null => 'zwrócone '.$credit->refunded_at->format('j.m.Y'),
+                        $credit->deduction_membership_id !== null => 'odjęte od karnetu na '.\App\Support\PolishMonth::nominative($credit->deductionMembership?->start_date),
+                        default => 'czeka na odjęcie przy zapisie',
+                    },
                     'state' => match (true) {
+                        $credit->deducted_at !== null => 'deducted',
                         $credit->used => 'used',
                         $expired => 'expired',
                         $credit->isAwaitingPayment() => 'awaiting_payment',

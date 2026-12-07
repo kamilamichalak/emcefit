@@ -82,6 +82,7 @@ Route::middleware(['auth', 'role:client'])
         Route::patch('reservations/{reservation}/cancel', [ClientReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::get('wolne-miejsca', [ClientFreeSpotController::class, 'index'])->name('free-spots.index');
         Route::post('wolne-miejsca/{occurrence}', [ClientFreeSpotController::class, 'store'])->middleware('throttle:20,1')->name('free-spots.store');
+        Route::post('odliczenie/{credit}', [\App\Http\Controllers\Client\DeductionController::class, 'store'])->middleware('throttle:20,1')->name('deductions.store');
         Route::get('enrollment', [ClientEnrollmentController::class, 'create'])->name('enrollment.create');
         Route::post('enrollment', [ClientEnrollmentController::class, 'store'])->name('enrollment.store');
         Route::post('enrollment/otwarty', [ClientEnrollmentController::class, 'storeOpen'])->middleware('throttle:10,1')->name('enrollment.open');
@@ -98,6 +99,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('clients/{client}/enrollment/repeat', [EnrollmentFollowUpController::class, 'repeat'])->name('clients.enrollment.repeat');
         Route::post('memberships/{membership}/settle', [EnrollmentFollowUpController::class, 'settle'])->name('memberships.settle');
+        Route::post('odliczenia/{credit}/zwrot', [\App\Http\Controllers\Admin\RefundController::class, 'store'])->name('deductions.refund');
 
         // Klienci
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');

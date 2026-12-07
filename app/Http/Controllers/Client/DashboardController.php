@@ -26,6 +26,9 @@ class DashboardController extends Controller
     public function index(Request $request, FreeSpots $freeSpots): Response
     {
         $client = $request->user()->client;
+        if ($client) {
+            app(\App\Domain\Reservations\Deductions::class)->convertExpired($client);
+        }
         $thisMonth = CarbonImmutable::today()->startOfMonth();
         $nextMonth = $thisMonth->addMonthNoOverflow();
 
@@ -63,6 +66,7 @@ class DashboardController extends Controller
                 'kind' => $r->kind->value,
                 'class_cancelled' => $r->isClassCancelled(),
                 'cancelled_note' => $r->cancelledNote(),
+                'deduction' => $r->deductionOffer(),
                 'cancellable' => $r->isReleasableByClient() && ! $r->isClassCancelled(),
                 'leavable' => $r->status === ReservationStatus::Waitlist && $r->kind !== ReservationKind::Fixed && ! $r->isClassCancelled(),
             ])
@@ -77,6 +81,7 @@ class DashboardController extends Controller
                 'enrollment_open' => EnrollmentWindow::isOpenFor($nextMonth),
                 'membership' => $next ? self::presentMembership($next, $nextMonth) : null,
             ],
+            'pendingDeduction' => $client ? (int) app(\App\Domain\Reservations\Deductions::class)->pendingTotal($client) : 0,
             'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
             'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client

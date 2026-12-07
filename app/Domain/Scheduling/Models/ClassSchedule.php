@@ -24,6 +24,7 @@ class ClassSchedule extends Model
         'start_time',
         'status',
         'cancellation_reason',
+        'holiday',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class ClassSchedule extends Model
         return [
             'date' => 'date',
             'status' => ClassOccurrenceStatus::class,
+            'holiday' => 'boolean',
         ];
     }
 

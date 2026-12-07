@@ -1,6 +1,8 @@
 <script setup>
 import MakeupRulesHint from '@/Components/Makeup/MakeupRulesHint.vue';
 import MakeupAwaitingNote from '@/Components/Makeup/MakeupAwaitingNote.vue';
+import DeductionOffer from '@/Components/Deductions/DeductionOffer.vue';
+import PendingDeductionNote from '@/Components/Deductions/PendingDeductionNote.vue';
 import PendingPaymentHint from '@/Components/Makeup/PendingPaymentHint.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
@@ -16,6 +18,7 @@ const props = defineProps({
     makeupCredits: { type: Number, default: 0 },
     makeupUntil: { type: String, default: null },
     makeupAwaiting: { type: Number, default: 0 },
+    pendingDeduction: { type: Number, default: 0 },
     openRemaining: { type: Number, default: 0 },
     membership: { type: Object, default: null },
 });
@@ -106,6 +109,7 @@ const reservationBadge = {
                     <span v-else>Masz {{ openRemaining }} {{ openRemaining === 1 ? 'wejście' : (openRemaining < 5 ? 'wejścia' : 'wejść') }} do wykorzystania.</span>
                     <span class="shrink-0 font-semibold">{{ makeupCredits > 0 ? 'Odrób zajęcia →' : 'Zapisz się →' }}</span>
                 </Link>
+                <PendingDeductionNote v-if="pendingDeduction > 0" :amount="pendingDeduction" class="px-1" />
                 <div v-if="makeupCredits > 0 || makeupAwaiting > 0" class="space-y-1 px-1">
                     <MakeupAwaitingNote v-if="makeupAwaiting > 0" :count="makeupAwaiting" />
                     <MakeupRulesHint />
@@ -210,6 +214,7 @@ const reservationBadge = {
                                         </div>
                                         <div v-if="res.makeup_for && res.status !== 'zwolnione'" class="text-xs text-indigo-700">odrabiasz za: {{ res.makeup_for }}</div>
                                         <div v-if="res.release_note" class="text-xs text-gray-500">{{ res.release_note }}</div>
+                                        <DeductionOffer v-if="res.deduction" :offer="res.deduction" />
                                         <div v-if="res.leavable" class="text-xs text-blue-700">jesteś na liście oczekujących</div>
                                         <div v-if="res.cancellable && isLateMakeup(res)" class="text-xs text-amber-700">mniej niż godzina do zajęć — po zwolnieniu odrobienie przepada</div>
                                         <PendingPaymentHint v-if="res.status === 'oczekuje_platnosci' && !res.class_cancelled && !res.is_past" />
