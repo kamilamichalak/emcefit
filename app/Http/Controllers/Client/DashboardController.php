@@ -34,7 +34,9 @@ class DashboardController extends Controller
 
         $memberships = $client
             ? $client->memberships()
-                ->whereIn('start_date', [$thisMonth->toDateString(), $nextMonth->toDateString()])
+                // + starsze karnety wciąż ważne (np. listopadowy otwarty z wejściami do 20.12)
+                ->where(fn ($q) => $q->whereIn('start_date', [$thisMonth->toDateString(), $nextMonth->toDateString()])
+                    ->orWhereDate('end_date', '>=', $thisMonth->toDateString()))
                 ->with(['membershipType:id,name', 'payments', 'reservations.classSchedule.classGroup.classType:id,name,color,icon', 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType', 'reservations.makeupCredit.consumer.classSchedule.classGroup.classType'])
                 ->get()
             : collect();

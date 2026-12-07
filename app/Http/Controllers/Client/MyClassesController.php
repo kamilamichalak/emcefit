@@ -50,14 +50,35 @@ class MyClassesController extends Controller
                 ? $client->makeupCredits()->available()->count()
                 : 0,
             'openRemaining' => $client ? ($freeSpots->openEntitlement($client)['remaining'] ?? 0) : 0,
-            'membership' => $membership ? $this->presentMembership($membership) : null,
+            'membership' => $membership ? $this->presentMembership($membership, $this->otherMonthReservations($client, $membership, $month)) : null,
         ]);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function presentMembership(Membership $membership): array
+    /**
+     * Zajęcia w tym miesiącu zapisane z innego karnetu — np. wejście z listopadowego
+     * karnetu otwartego, ważnego jeszcze w grudniu (Iga, 7.12.2026).
+     *
+     * @return \Illuminate\Support\Collection<int, Reservation>
+     */
+    private function otherMonthReservations(\App\Domain\Clients\Models\Client $client, Membership $membership, CarbonImmutable $month): \Illuminate\Support\Collection
+    {
+        return Reservation::query()
+            ->where('client_id', $client->id)
+            ->where('membership_id', '!=', $membership->id)
+            ->whereHas('classSchedule', fn ($q) => $q->whereBetween('date', [$month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()]))
+            ->with([
+                'membership.payments',
+                'classSchedule.classGroup.classType:id,name,color,icon',
+                'consumedCredit.sourceReservation.classSchedule.classGroup.classType',
+                'makeupCredit.consumer.classSchedule.classGroup.classType',
+            ])
+            ->get();
+    }
+
+    private function presentMembership(Membership $membership, ?\Illuminate\Support\Collection $extra = null): array
     {
         return [
             'type_name' => $membership->membershipType->name,
@@ -81,7 +102,7 @@ class MyClassesController extends Controller
                     'type_color' => $group->classType->color,
                     'type_icon' => $group->classType->icon,
                 ])->values(),
-            'reservations' => $membership->reservations
+            'reservations' => $membership->reservations->concat($extra ?? [])
                 ->sortBy(fn (Reservation $reservation) => $reservation->classSchedule->date->toDateString().$reservation->classSchedule->start_time)
                 ->map(function (Reservation $reservation): array {
                     $startsAt = $reservation->startsAt();
