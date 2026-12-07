@@ -103,7 +103,8 @@ final class FreeSpots
         $today = CarbonImmutable::today();
 
         return $client->memberships()
-            ->whereHas('membershipType', fn ($q) => $q->where('mode', MembershipMode::Open))
+            // karnet otwarty i wejście jednorazowe (ważne w dniu zakupu: start = koniec)
+            ->whereHas('membershipType', fn ($q) => $q->whereIn('mode', [MembershipMode::Open, MembershipMode::SingleEntry]))
             ->with(['membershipType', 'reservations.classSchedule'])
             ->orderBy('start_date')
             ->get()
@@ -152,6 +153,11 @@ final class FreeSpots
 
         if ($membership->end_date) {
             return [$from, CarbonImmutable::parse($membership->end_date)->endOfDay()];
+        }
+
+        // wejście jednorazowe bez daty końca — ważne tylko w dniu rozpoczęcia
+        if ($type->mode === MembershipMode::SingleEntry) {
+            return [$from, $start->endOfDay()];
         }
 
         if ($type->validity_period_type === ValidityPeriodType::WeeksFromFirstEntry) {

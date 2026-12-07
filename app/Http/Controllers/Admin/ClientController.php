@@ -225,7 +225,20 @@ class ClientController extends Controller
             })
             ->values();
 
+        // wolne miejsca, na które Majka może zapisać klientkę (wejście jednorazowe, karnet otwarty, odrobienie)
+        $bookable = app(\App\Domain\Reservations\FreeSpots::class)->available($client)
+            ->take(60)
+            ->map(fn (array $row): array => [
+                'id' => $row['occurrence']->id,
+                'label' => \Illuminate\Support\Str::ucfirst($row['occurrence']->date->translatedFormat('D j.m')).', '
+                    .\Carbon\CarbonImmutable::parse($row['occurrence']->start_time)->format('H:i').' '
+                    .$row['occurrence']->classGroup->classType->name
+                    .' — '.($row['free'] > 0 ? "wolne: {$row['free']}" : 'brak miejsc, lista oczekujących')
+                    .($row['kind'] === \App\Domain\Reservations\Enums\ReservationKind::Makeup ? ' (odrabianie)' : ''),
+            ])->values();
+
         return Inertia::render('Admin/Clients/Show', [
+            'bookable' => $bookable,
             'client' => [
                 'id' => $client->id,
                 'name' => $client->user->name,
@@ -272,6 +285,16 @@ class ClientController extends Controller
                 'end_date' => $membership->end_date?->toDateString(),
                 'first_entry_date' => $membership->first_entry_date?->toDateString(),
                 'entries_remaining' => $membership->entries_remaining,
+                // karnet otwarty / wejście jednorazowe: pula (pole karnetu albo typ) i wykorzystane wejścia
+                'entries_pool' => $membership->membershipType->mode->tracksEntries()
+                    ? ($membership->entries_remaining ?? (int) $membership->membershipType->entry_count)
+                    : null,
+                'entries_used' => $membership->membershipType->mode->tracksEntries()
+                    ? $membership->reservations()->where('kind', \App\Domain\Reservations\Enums\ReservationKind::OpenEntry)
+                        ->where(fn ($q) => $q->whereIn('status', [\App\Domain\Reservations\Enums\ReservationStatus::Confirmed, \App\Domain\Reservations\Enums\ReservationStatus::PendingPayment, \App\Domain\Reservations\Enums\ReservationStatus::MadeUp])
+                            ->orWhere(fn ($q) => $q->where('status', \App\Domain\Reservations\Enums\ReservationStatus::Released)->where('late_release', true)))
+                        ->count()
+                    : null,
                 'is_paid' => $membership->isPaid(),
                 'amount_due' => $membership->amountDue(),
                 'awaiting_payment' => $membership->hasPendingPayment(),

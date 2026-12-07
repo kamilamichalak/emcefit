@@ -10,6 +10,7 @@ import { iconComponent } from '@/Utils/classTypeIcons';
 import { readableTextColor } from '@/Utils/color';
 
 const props = defineProps({
+    bookable: { type: Array, default: () => [] },
     client: { type: Object, required: true },
     summary: { type: Object, default: () => ({}) },
     memberships: { type: Array, default: () => [] },
@@ -125,6 +126,18 @@ const membershipBadge = (membership) => {
     if (membership.is_paid) return { class: 'bg-green-100 text-green-800', label: 'Opłacony' };
     if (membership.awaiting_payment) return { class: 'bg-amber-100 text-amber-800', label: 'Oczekuje na wpłatę' };
     return { class: 'bg-gray-100 text-gray-600', label: 'Brak płatności' };
+};
+
+// Zapis na wolne miejsce przez Majkę (wejście jednorazowe / karnet otwarty / odrobienie)
+const bookingOpen = ref(false);
+const bookingId = ref(null);
+const book = async () => {
+    const option = props.bookable.find((o) => o.id === bookingId.value);
+    if (!option || !(await confirmDialog(`Zapisać ${props.client.name} na: ${option.label}?\nKlientka nie dostanie maila.`, { confirmText: 'Zapisz' }))) return;
+    router.post(route('admin.clients.book', [props.client.id, option.id]), {}, {
+        preserveScroll: true,
+        onSuccess: () => { bookingOpen.value = false; bookingId.value = null; },
+    });
 };
 </script>
 
@@ -324,8 +337,8 @@ const membershipBadge = (membership) => {
                                 <template v-if="membership.first_entry_date">
                                     · 1. wejście: {{ membership.first_entry_date }}
                                 </template>
-                                <template v-if="membership.entries_remaining !== null">
-                                    · wejścia pozostałe: {{ membership.entries_remaining }}
+                                <template v-if="membership.entries_pool !== null">
+                                    · wejścia: wykorzystane {{ membership.entries_used }} z {{ membership.entries_pool }}
                                 </template>
                                 · płatności: {{ membership.payments_count }}
                             </div>
@@ -375,7 +388,26 @@ const membershipBadge = (membership) => {
 
                 <!-- Zapisy na zajęcia — zakładki miesięcy -->
                 <div class="space-y-3">
-                    <h3 class="text-lg font-semibold text-gray-800">Zapisy na zajęcia</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-lg font-semibold text-gray-800">Zapisy na zajęcia</h3>
+                        <button
+                            v-if="bookable.length && !bookingOpen"
+                            type="button"
+                            class="rounded-md border border-indigo-300 bg-white px-3 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+                            @click="bookingOpen = true"
+                        >
+                            Zapisz na wolne miejsce
+                        </button>
+                    </div>
+
+                    <div v-if="bookingOpen" class="flex flex-wrap items-center gap-2 rounded-lg bg-white p-4 shadow-sm">
+                        <select v-model="bookingId" class="min-w-0 flex-1 rounded-md border-gray-300 text-sm">
+                            <option :value="null" disabled>Wybierz zajęcia…</option>
+                            <option v-for="o in bookable" :key="o.id" :value="o.id">{{ o.label }}</option>
+                        </select>
+                        <button type="button" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50" :disabled="!bookingId" @click="book">Zapisz</button>
+                        <button type="button" class="text-sm text-gray-600 hover:underline" @click="bookingOpen = false">Anuluj</button>
+                    </div>
 
                     <p v-if="monthTabs.length === 0" class="rounded-lg bg-white p-6 text-sm text-gray-500 shadow-sm">
                         Klient nie ma jeszcze żadnych zapisów.
