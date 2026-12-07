@@ -86,6 +86,7 @@ class ClientController extends Controller
             'reservations.classSchedule.classGroup.classType:id,name,color,icon',
             'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
             'makeupCredits.sourceReservation.classSchedule.classGroup.classType:id,name',
+            'makeupCredits.sourceReservation.membership.payments',
         ]);
 
         $today = CarbonImmutable::today();
@@ -204,7 +205,12 @@ class ClientController extends Controller
                     'granted_at' => $credit->created_at?->toDateString(),
                     'expires_end_of_month' => $credit->expires_end_of_month,
                     'valid_until' => $credit->valid_until?->format('j.m.Y'),
-                    'state' => $credit->used ? 'used' : ($expired ? 'expired' : 'available'),
+                    'state' => match (true) {
+                        $credit->used => 'used',
+                        $expired => 'expired',
+                        $credit->isAwaitingPayment() => 'awaiting_payment',
+                        default => 'available',
+                    },
                 ];
             })
             ->values();

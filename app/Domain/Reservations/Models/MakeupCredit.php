@@ -3,6 +3,7 @@
 namespace App\Domain\Reservations\Models;
 
 use App\Domain\Clients\Models\Client;
+use App\Domain\Payments\Enums\PaymentStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\MakeupCreditFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,6 +61,33 @@ class MakeupCredit extends Model
      * - bez niej — bezterminowe albo z bieżącego miesiąca (data utworzenia = miesiąc zajęć).
      */
     public function scopeAvailable(Builder $query): Builder
+    {
+        return $query->inValidity()->whereDoesntHave('sourceReservation.membership', $this->unpaidMembership(...));
+    }
+
+    /**
+     * Odrobienia, które czekają na zaksięgowanie wpłaty za karnet zajęć źródłowych
+     * (zwolnienie przed wpłatą) — zaczną działać same po zaksięgowaniu.
+     */
+    public function scopeAwaitingPayment(Builder $query): Builder
+    {
+        return $query->inValidity()->whereHas('sourceReservation.membership', $this->unpaidMembership(...));
+    }
+
+    public function isAwaitingPayment(): bool
+    {
+        $membership = $this->sourceReservation?->membership;
+
+        return $membership !== null && ! $membership->isPaid();
+    }
+
+    private function unpaidMembership(Builder $membership): void
+    {
+        $membership->whereDoesntHave('payments', fn (Builder $p) => $p->where('status', PaymentStatus::Settled));
+    }
+
+    /** Niewykorzystane i w terminie ważności (bez względu na wpłatę). */
+    public function scopeInValidity(Builder $query): Builder
     {
         return $query
             ->where('used', false)

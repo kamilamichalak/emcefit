@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Memberships\Models\Membership;
 use App\Domain\Memberships\Models\MembershipType;
+use App\Domain\Payments\Models\Payment;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -29,6 +30,18 @@ class MembershipFactory extends Factory
             'entries_remaining' => null,
             'continuation_confirmed' => false,
         ];
+    }
+
+    /** Karnet z zaksięgowaną wpłatą (odrobienia z niego działają od razu). */
+    public function paid(): static
+    {
+        return $this->afterCreating(function (Membership $membership): void {
+            Payment::factory()->settled()->create([
+                'membership_id' => $membership->id,
+                'client_id' => $membership->client_id,
+                'amount' => $membership->price_locked,
+            ]);
+        });
     }
 
     public function endingInDays(int $days): static

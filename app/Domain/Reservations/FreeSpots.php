@@ -58,6 +58,12 @@ final class FreeSpots
         return $dates->isEmpty() ? null : $dates->min()->locale('pl')->translatedFormat('j F');
     }
 
+    /** Odrobienia czekające na zaksięgowanie wpłaty za karnet (zwolnienie przed wpłatą). */
+    public function makeupAwaitingCount(Client $client): int
+    {
+        return $client->makeupCredits()->awaitingPayment()->count();
+    }
+
     public function makeupCreditsCount(Client $client): int
     {
         return $client->makeupCredits()->available()->count();

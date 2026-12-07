@@ -63,7 +63,7 @@ class DashboardController extends Controller
                 'kind' => $r->kind->value,
                 'class_cancelled' => $r->isClassCancelled(),
                 'cancelled_note' => $r->cancelledNote(),
-                'cancellable' => $r->status === ReservationStatus::Confirmed && ! $r->isClassCancelled(),
+                'cancellable' => $r->isReleasableByClient() && ! $r->isClassCancelled(),
                 'leavable' => $r->status === ReservationStatus::Waitlist && $r->kind !== ReservationKind::Fixed && ! $r->isClassCancelled(),
             ])
             ->values();
@@ -77,6 +77,7 @@ class DashboardController extends Controller
                 'enrollment_open' => EnrollmentWindow::isOpenFor($nextMonth),
                 'membership' => $next ? self::presentMembership($next, $nextMonth) : null,
             ],
+            'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
             'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
                 ? $client->makeupCredits()->available()->count()

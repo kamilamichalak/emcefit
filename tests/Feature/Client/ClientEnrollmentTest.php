@@ -159,7 +159,7 @@ class ClientEnrollmentTest extends TestCase
             ->get(route('client.enrollment.create'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('alreadyEnrolled', false));
 
-        Membership::factory()->create([
+        Membership::factory()->paid()->create([
             'client_id' => $user->client->id,
             'start_date' => CarbonImmutable::today()->startOfMonth()->toDateString(),
         ]);
@@ -178,7 +178,7 @@ class ClientEnrollmentTest extends TestCase
     public function test_existing_submission_page_offers_shortcut_to_makeup(): void
     {
         $user = $this->client();
-        Membership::factory()->create([
+        Membership::factory()->paid()->create([
             'client_id' => $user->client->id,
             'start_date' => CarbonImmutable::today()->startOfMonth()->toDateString(),
         ]);

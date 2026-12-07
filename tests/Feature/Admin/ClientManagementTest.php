@@ -205,7 +205,7 @@ class ClientManagementTest extends TestCase
     public function test_client_card_groups_reservations_into_month_tabs_with_weekly_summary(): void
     {
         $client = Client::factory()->create();
-        $septMembership = Membership::factory()->create([
+        $septMembership = Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'start_date' => '2026-09-01',
         ]);

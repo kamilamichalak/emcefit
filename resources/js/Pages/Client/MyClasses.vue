@@ -1,4 +1,7 @@
 <script setup>
+import MakeupRulesHint from '@/Components/Makeup/MakeupRulesHint.vue';
+import MakeupAwaitingNote from '@/Components/Makeup/MakeupAwaitingNote.vue';
+import PendingPaymentHint from '@/Components/Makeup/PendingPaymentHint.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { readableTextColor } from '@/Utils/color';
@@ -12,6 +15,7 @@ const props = defineProps({
     monthOptions: { type: Array, default: () => [] },
     makeupCredits: { type: Number, default: 0 },
     makeupUntil: { type: String, default: null },
+    makeupAwaiting: { type: Number, default: 0 },
     openRemaining: { type: Number, default: 0 },
     membership: { type: Object, default: null },
 });
@@ -102,6 +106,10 @@ const reservationBadge = {
                     <span v-else>Masz {{ openRemaining }} {{ openRemaining === 1 ? 'wejście' : (openRemaining < 5 ? 'wejścia' : 'wejść') }} do wykorzystania.</span>
                     <span class="shrink-0 font-semibold">{{ makeupCredits > 0 ? 'Odrób zajęcia →' : 'Zapisz się →' }}</span>
                 </Link>
+                <div v-if="makeupCredits > 0 || makeupAwaiting > 0" class="space-y-1 px-1">
+                    <MakeupAwaitingNote v-if="makeupAwaiting > 0" :count="makeupAwaiting" />
+                    <MakeupRulesHint />
+                </div>
 
                 <!-- Brak zgłoszenia -->
                 <div
@@ -204,6 +212,7 @@ const reservationBadge = {
                                         <div v-if="res.release_note" class="text-xs text-gray-500">{{ res.release_note }}</div>
                                         <div v-if="res.leavable" class="text-xs text-blue-700">jesteś na liście oczekujących</div>
                                         <div v-if="res.cancellable && isLateMakeup(res)" class="text-xs text-amber-700">mniej niż godzina do zajęć — po zwolnieniu odrobienie przepada</div>
+                                        <PendingPaymentHint v-if="res.status === 'oczekuje_platnosci' && !res.class_cancelled && !res.is_past" />
                                     </div>
                                     <span
                                         v-if="!res.cancellable && !res.leavable"

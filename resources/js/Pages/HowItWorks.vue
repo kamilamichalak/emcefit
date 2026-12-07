@@ -33,7 +33,7 @@ const steps = [
     },
     {
         title: 'Nie możesz przyjść?',
-        text: 'Kliknij „Zwalniam” na ekranie startowym albo w „Moich zajęciach”. Jeśli zrobisz to co najmniej godzinę przed zajęciami, możesz je odrobić w tym samym miesiącu.',
+        text: 'Kliknij „Zwalniam” na ekranie startowym albo w „Moich zajęciach”. Jeśli zrobisz to co najmniej godzinę przed zajęciami, możesz je odrobić w tym samym miesiącu. Zwolnić możesz także przed zaksięgowaniem wpłaty — odrobienie zacznie wtedy działać po zaksięgowaniu.',
         img: '6-moje-zajecia.png',
     },
     {

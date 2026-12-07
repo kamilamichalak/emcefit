@@ -68,7 +68,7 @@ class MakeupRules2027Test extends TestCase
     {
         $start = CarbonImmutable::parse($month);
 
-        return Membership::factory()->create([
+        return Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => MembershipType::factory()->create()->id,
             'start_date' => $start->toDateString(),

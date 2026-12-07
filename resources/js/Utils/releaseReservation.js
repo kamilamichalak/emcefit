@@ -46,7 +46,9 @@ export function useReleaseReservation() {
                 : 'Do zajęć została mniej niż godzina — po zwolnieniu wejście przepada. Zwolnić mimo to?';
         } else {
             question = inGrace
-                ? `Zwolnić miejsce na te zajęcia? Dostaniesz odrobienie do wykorzystania ${inMonth(res.starts_at)}.`
+                ? (res.status === 'oczekuje_platnosci'
+                    ? `Zwolnić miejsce na te zajęcia? Dostaniesz odrobienie do wykorzystania ${inMonth(res.starts_at)} — zacznie działać, gdy studio zaksięguje Twoją wpłatę za karnet.`
+                    : `Zwolnić miejsce na te zajęcia? Dostaniesz odrobienie do wykorzystania ${inMonth(res.starts_at)}.`)
                 : 'Zgodnie z regulaminem, zwolnienie miejsca później niż godzinę przed zajęciami NIE daje prawa do odrobienia. Zwolnić mimo to?';
         }
 

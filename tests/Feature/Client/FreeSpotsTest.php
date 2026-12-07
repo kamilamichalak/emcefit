@@ -56,7 +56,7 @@ class FreeSpotsTest extends TestCase
 
     private function closedMembership(Client $client): Membership
     {
-        return Membership::factory()->create([
+        return Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => MembershipType::factory()->create()->id,
             'start_date' => $this->month->toDateString(),
@@ -66,7 +66,7 @@ class FreeSpotsTest extends TestCase
 
     private function openMembership(Client $client, int $entries = 4): Membership
     {
-        return Membership::factory()->create([
+        return Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => MembershipType::factory()->open($entries)->create()->id,
             'start_date' => $this->month->toDateString(),
@@ -238,7 +238,7 @@ class FreeSpotsTest extends TestCase
         $client = $this->client();
         $nov = $this->openMembership($client);
         $nov->update(['end_date' => '2026-11-30']);
-        $dec = Membership::factory()->create([
+        $dec = Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => $nov->membership_type_id,
             'start_date' => '2026-12-01',

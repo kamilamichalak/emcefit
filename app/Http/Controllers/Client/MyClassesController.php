@@ -40,6 +40,7 @@ class MyClassesController extends Controller
         return Inertia::render('Client/MyClasses', [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F Y')],
             'monthOptions' => $this->monthOptions(),
+            'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
             'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
                 ? $client->makeupCredits()->available()->count()
@@ -96,7 +97,7 @@ class MyClassesController extends Controller
                         'makeup_for' => $reservation->makeupSourceLabel(),
                         'release_note' => $reservation->releaseNote() ?? $reservation->cancelledNote(),
                         'class_cancelled' => $reservation->isClassCancelled() && $reservation->status !== ReservationStatus::Released,
-                        'cancellable' => $reservation->status === ReservationStatus::Confirmed
+                        'cancellable' => $reservation->isReleasableByClient()
                             && ! $reservation->isClassCancelled()
                             && $startsAt->isFuture(),
                         'leavable' => $reservation->status === ReservationStatus::Waitlist

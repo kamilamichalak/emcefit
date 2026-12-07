@@ -68,7 +68,7 @@ class MakeupRules2027EdgeCasesTest extends TestCase
     {
         $start = CarbonImmutable::parse($month);
 
-        return Membership::factory()->create([
+        return Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => MembershipType::factory()->create()->id,
             'start_date' => $start->toDateString(),
@@ -98,6 +98,7 @@ class MakeupRules2027EdgeCasesTest extends TestCase
     {
         $r = Reservation::factory()->create([
             'client_id' => $client->id,
+            'membership_id' => Membership::factory()->paid()->create(['client_id' => $client->id])->id,
             'class_schedule_id' => $this->occurrence($classDate)->id,
             'status' => ReservationStatus::Released,
         ]);

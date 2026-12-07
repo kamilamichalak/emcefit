@@ -100,6 +100,16 @@ class Reservation extends Model
      * Co się stało z odrobieniem przy zwolnionym miejscu — opis dla klientki:
      * „odrobione: czw 19.11, 20:05 Body Pump”, „do odrobienia”, „odrobienie przepadło…”.
      */
+    /**
+     * Czy klientka może sama zwolnić to miejsce: potwierdzone albo — zajęcia stałe —
+     * czekające na zaksięgowanie wpłaty.
+     */
+    public function isReleasableByClient(): bool
+    {
+        return $this->status === ReservationStatus::Confirmed
+            || ($this->status === ReservationStatus::PendingPayment && $this->kind === ReservationKind::Fixed);
+    }
+
     public function releaseNote(): ?string
     {
         if ($this->status !== ReservationStatus::Released) {
@@ -152,6 +162,18 @@ class Reservation extends Model
     }
 
     private function creditNote(MakeupCredit $credit): string
+    {
+        $note = $this->baseCreditNote($credit);
+
+        // zwolnione przed zaksięgowaniem wpłaty — odrobienie zacznie działać po wpłacie
+        if (! $credit->used && $note !== 'odrobienie wygasło' && $this->membership && ! $this->membership->isPaid()) {
+            return $note.', po zaksięgowaniu wpłaty';
+        }
+
+        return $note;
+    }
+
+    private function baseCreditNote(MakeupCredit $credit): string
     {
         if (! $credit->used && $credit->valid_until !== null) {
             return $credit->valid_until->lt(now()->startOfDay())

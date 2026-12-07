@@ -82,7 +82,7 @@ class DashboardTest extends TestCase
 
         $type = MembershipType::factory()->create(['name' => 'Zamknięty 1x/tydzień']);
         $group = ClassGroup::factory()->forMonth($month)->create(['weekday' => 3, 'start_time' => '19:00', 'duration_minutes' => 55]);
-        $membership = Membership::factory()->create([
+        $membership = Membership::factory()->paid()->create([
             'client_id' => $client->id,
             'membership_type_id' => $type->id,
             'start_date' => $month->toDateString(),

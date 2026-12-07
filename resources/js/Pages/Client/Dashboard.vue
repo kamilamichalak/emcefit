@@ -1,4 +1,7 @@
 <script setup>
+import MakeupRulesHint from '@/Components/Makeup/MakeupRulesHint.vue';
+import MakeupAwaitingNote from '@/Components/Makeup/MakeupAwaitingNote.vue';
+import PendingPaymentHint from '@/Components/Makeup/PendingPaymentHint.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { Head, Link } from '@inertiajs/vue3';
@@ -10,6 +13,7 @@ defineProps({
     next: { type: Object, required: true },
     makeupCredits: { type: Number, default: 0 },
     makeupUntil: { type: String, default: null },
+    makeupAwaiting: { type: Number, default: 0 },
     openRemaining: { type: Number, default: 0 },
 });
 
@@ -74,9 +78,10 @@ const statusBadge = {
                                     <div v-if="res.leavable" class="text-xs text-blue-700">jesteś na liście oczekujących</div>
                                     <div v-if="res.cancelled_note" class="text-xs font-medium text-red-700">{{ res.cancelled_note }}</div>
                                     <div v-if="res.cancellable && isLateMakeup(res)" class="text-xs text-amber-700">mniej niż godzina do zajęć — po zwolnieniu odrobienie przepada</div>
+                                    <PendingPaymentHint v-if="res.status === 'oczekuje_platnosci' && !res.class_cancelled" />
                                 </div>
                                 <span
-                                    v-if="res.status !== 'potwierdzona' && !res.leavable && !res.class_cancelled"
+                                    v-if="res.status !== 'potwierdzona' && !res.leavable && !res.class_cancelled && !res.cancellable"
                                     class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
                                     :class="statusBadge[res.status]"
                                 >
@@ -119,6 +124,11 @@ const statusBadge = {
                             {{ makeupCredits > 0 ? 'Odrób zajęcia →' : 'Zapisz się →' }}
                         </span>
                     </Link>
+
+                    <MakeupAwaitingNote v-if="makeupAwaiting > 0" :count="makeupAwaiting" class="mt-2" />
+                    <div v-if="makeupCredits > 0 || makeupAwaiting > 0" class="mt-1">
+                        <MakeupRulesHint />
+                    </div>
 
                     <p class="mt-3 text-right text-sm">
                         <Link :href="route('client.classes.index')" class="text-indigo-700 underline">

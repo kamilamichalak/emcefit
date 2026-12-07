@@ -29,7 +29,8 @@ class ReservationController extends Controller
             return back()->with('success', 'Wypisano Cię z listy oczekujących.');
         }
 
-        if ($reservation->status !== ReservationStatus::Confirmed) {
+        // zajęcia stałe można zwolnić także przed zaksięgowaniem wpłaty (odrobienie zacznie działać po wpłacie)
+        if (! $reservation->isReleasableByClient()) {
             return back()->with('error', 'Tego miejsca nie można już zwolnić.');
         }
 
@@ -48,12 +49,14 @@ class ReservationController extends Controller
             ]);
         }
 
+        $unpaid = $reservation->status === ReservationStatus::PendingPayment;
         $granted = $cancelReservation->handle($reservation);
 
         // Zwolniło się miejsce — wciągnij pierwszą osobę z listy oczekujących (Prompt 14a).
         $promoteFromWaitlist->handle($reservation->classSchedule);
 
         return back()->with('success', match (true) {
+            $granted && $unpaid => 'Miejsce zwolnione. Odrobienie zacznie działać, gdy studio zaksięguje Twoją wpłatę za karnet.',
             $granted => 'Miejsce zwolnione. Masz odrobienie do wykorzystania '.PolishMonth::in($reservation->classSchedule->date).'.',
             $reservation->kind === ReservationKind::Makeup && ! $reservation->late_release => 'Miejsce zwolnione, odrobienie wróciło — możesz wybrać inny termin w „Wolnych miejscach”.',
             $reservation->kind === ReservationKind::Makeup => 'Miejsce zwolnione. Odrobienie przepadło — do startu zostało mniej niż godzina.',

@@ -67,7 +67,7 @@ class WaitlistAndMailsTest extends TestCase
 
     private function withCredit(Client $client): MakeupCredit
     {
-        $membership = Membership::factory()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
+        $membership = Membership::factory()->paid()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
 
         return MakeupCredit::factory()->for($client)->create([
             'source_reservation_id' => Reservation::factory()->released()->create([
@@ -81,7 +81,7 @@ class WaitlistAndMailsTest extends TestCase
     private function confirmedSeat(ClassSchedule $occurrence): Reservation
     {
         $holder = $this->client('holder'.uniqid().'@wp.pl');
-        $membership = Membership::factory()->create(['client_id' => $holder->id, 'start_date' => '2026-11-01']);
+        $membership = Membership::factory()->paid()->create(['client_id' => $holder->id, 'start_date' => '2026-11-01']);
 
         return Reservation::factory()->create([
             'client_id' => $holder->id,
@@ -208,8 +208,11 @@ class WaitlistAndMailsTest extends TestCase
         // w listopadzie odrobienie za grudzień nie działa
         $this->assertSame(0, $client->makeupCredits()->available()->count());
 
-        // w grudniu — tak
+        // w grudniu — dopiero po zaksięgowaniu wpłaty
         $this->travelTo(CarbonImmutable::parse('2026-12-05 10:00'));
+        $this->assertSame(0, $client->makeupCredits()->available()->count());
+        $this->assertSame(1, $client->makeupCredits()->awaitingPayment()->count());
+        \App\Domain\Payments\Models\Payment::factory()->settled()->create(['membership_id' => $client->memberships()->sole()->id]);
         $this->assertSame(1, $client->makeupCredits()->available()->count());
 
         // a w styczniu wygasa
@@ -220,7 +223,7 @@ class WaitlistAndMailsTest extends TestCase
     public function test_payment_settled_mail_is_sent_once(): void
     {
         $client = $this->client('anna@wp.pl');
-        $membership = Membership::factory()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
+        $membership = Membership::factory()->paid()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
         $payment = Payment::factory()->create(['membership_id' => $membership->id, 'client_id' => $client->id, 'status' => PaymentStatus::Pending]);
 
         $admin = $this->admin();
@@ -271,7 +274,7 @@ class WaitlistAndMailsTest extends TestCase
         ClassGroup::factory()->forMonth($dec)->create(['weekday' => 3, 'start_time' => '18:30', 'class_type_id' => $novHiit->class_type_id]); // przesunięte
         ClassSchedule::factory()->create(['class_group_id' => $decPump->id, 'date' => '2026-12-01', 'start_time' => '17:55']);
 
-        $membership = Membership::factory()->create(['client_id' => $client->id, 'start_date' => $nov->toDateString()]);
+        $membership = Membership::factory()->paid()->create(['client_id' => $client->id, 'start_date' => $nov->toDateString()]);
         $membership->classGroups()->attach([$novPump->id, $novHiit->id]);
 
         $this->actingAs($client->user)->get(route('client.enrollment.create', ['month' => '2026-12']))

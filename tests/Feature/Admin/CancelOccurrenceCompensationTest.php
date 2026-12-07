@@ -58,7 +58,7 @@ class CancelOccurrenceCompensationTest extends TestCase
 
     private function book(Client $client, ClassSchedule $occurrence, ReservationKind $kind, ReservationStatus $status = ReservationStatus::Confirmed, array $extra = []): Reservation
     {
-        $membership = Membership::factory()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
+        $membership = Membership::factory()->paid()->create(['client_id' => $client->id, 'start_date' => '2026-11-01']);
 
         return Reservation::factory()->create([
             'client_id' => $client->id,

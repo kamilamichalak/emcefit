@@ -1,4 +1,6 @@
 <script setup>
+import MakeupRulesHint from '@/Components/Makeup/MakeupRulesHint.vue';
+import MakeupAwaitingNote from '@/Components/Makeup/MakeupAwaitingNote.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -8,6 +10,7 @@ import { computed, ref } from 'vue';
 const props = defineProps({
     makeupCredits: { type: Number, default: 0 },
     makeupUntil: { type: String, default: null },
+    makeupAwaiting: { type: Number, default: 0 },
     opens: { type: Array, default: () => [] },
     days: { type: Array, default: () => [] },
 });
@@ -80,6 +83,8 @@ const book = async (day, item) => {
                             Odrobienie dostajesz, gdy zwolnisz miejsce co najmniej godzinę przed zajęciami.
                         </p>
                     </template>
+                    <MakeupAwaitingNote v-if="makeupAwaiting > 0" :count="makeupAwaiting" class="mt-2" />
+                    <div class="mt-2"><MakeupRulesHint /></div>
                 </section>
 
                 <!-- Lista zajęć z wolnymi miejscami -->

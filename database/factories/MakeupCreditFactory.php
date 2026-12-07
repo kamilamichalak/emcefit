@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\Memberships\Models\Membership;
 use App\Domain\Reservations\Models\MakeupCredit;
 use App\Domain\Reservations\Models\Reservation;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -19,7 +20,8 @@ class MakeupCreditFactory extends Factory
     public function definition(): array
     {
         return [
-            'source_reservation_id' => Reservation::factory()->released(),
+            // źródło z opłaconego karnetu — odrobienie działa od razu
+            'source_reservation_id' => Reservation::factory()->released()->state(['membership_id' => Membership::factory()->paid()]),
             'client_id' => fn (array $attributes) => Reservation::find($attributes['source_reservation_id'])->client_id,
             'expires_end_of_month' => true,
             'used' => false,

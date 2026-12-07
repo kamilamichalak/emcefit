@@ -146,16 +146,38 @@ class CancelReservationTest extends TestCase
         $this->assertSame(ReservationStatus::Confirmed, $reservation->refresh()->status);
     }
 
-    public function test_non_confirmed_reservation_cannot_be_cancelled_here(): void
+    public function test_pending_payment_class_can_be_released_and_credit_waits_for_payment(): void
     {
+        // od 7.12.2026: zwolnić można także przed zaksięgowaniem wpłaty; odrobienie działa po wpłacie
         $user = $this->client();
         $reservation = $this->reservation($user, '18:00', ReservationStatus::PendingPayment);
 
         $this->actingAs($user)
             ->patch(route('client.reservations.cancel', $reservation))
+            ->assertSessionHas('success', 'Miejsce zwolnione. Odrobienie zacznie działać, gdy studio zaksięguje Twoją wpłatę za karnet.');
+
+        $this->assertSame(ReservationStatus::Released, $reservation->refresh()->status);
+        $client = $user->client;
+        $this->assertSame(0, $client->makeupCredits()->available()->count());
+        $this->assertSame(1, $client->makeupCredits()->awaitingPayment()->count());
+        $this->assertSame('do odrobienia w czerwcu, po zaksięgowaniu wpłaty', $reservation->fresh()->releaseNote());
+
+        \App\Domain\Payments\Models\Payment::factory()->settled()->create(['membership_id' => $reservation->membership_id]);
+        $this->assertSame(1, $client->makeupCredits()->available()->count());
+        $this->assertSame(0, $client->makeupCredits()->awaitingPayment()->count());
+        $this->assertSame('do odrobienia w czerwcu', $reservation->fresh()->releaseNote());
+    }
+
+    public function test_waitlisted_fixed_seat_cannot_be_released_here(): void
+    {
+        $user = $this->client();
+        $reservation = $this->reservation($user, '18:00', ReservationStatus::Waitlist);
+
+        $this->actingAs($user)
+            ->patch(route('client.reservations.cancel', $reservation))
             ->assertSessionHas('error');
 
-        $this->assertSame(ReservationStatus::PendingPayment, $reservation->refresh()->status);
+        $this->assertSame(ReservationStatus::Waitlist, $reservation->refresh()->status);
         $this->assertDatabaseCount('makeup_credits', 0);
     }
 
@@ -184,7 +206,8 @@ class CancelReservationTest extends TestCase
 
         $make('18:00', ReservationStatus::Confirmed);       // przyszłość + potwierdzona -> tak
         $make('09:00', ReservationStatus::Confirmed);       // przeszłość -> nie
-        $make('19:00', ReservationStatus::PendingPayment);  // nie potwierdzona -> nie
+        $make('19:00', ReservationStatus::PendingPayment);  // czeka na wpłatę -> tak (od 7.12.2026)
+        $make('20:00', ReservationStatus::Waitlist);        // lista oczekujących (stałe) -> nie
 
         $this->actingAs($user)
             ->get(route('client.classes.index', ['month' => '2026-06']))
@@ -192,9 +215,9 @@ class CancelReservationTest extends TestCase
                 ->where('membership.reservations', function ($rows) {
                     $rows = collect($rows);
 
-                    return $rows->pluck('cancellable')->sort()->values()->all() === [false, false, true]
-                        // 09:00 minęło, 18:00 i 19:00 jeszcze nie (Prompt 12a)
-                        && $rows->pluck('is_past')->sort()->values()->all() === [false, false, true];
+                    return $rows->pluck('cancellable')->sort()->values()->all() === [false, false, true, true]
+                        // 09:00 minęło, reszta jeszcze nie (Prompt 12a)
+                        && $rows->pluck('is_past')->sort()->values()->all() === [false, false, false, true];
                 }));
     }
 }

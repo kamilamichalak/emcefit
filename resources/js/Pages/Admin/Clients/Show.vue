@@ -43,6 +43,7 @@ const reservationBadge = (status) =>
 const makeupState = (state) =>
     ({
         available: { class: 'bg-green-100 text-green-800', label: 'Do wykorzystania' },
+        awaiting_payment: { class: 'bg-amber-100 text-amber-800', label: 'Czeka na wpłatę' },
         used: { class: 'bg-gray-100 text-gray-500', label: 'Wykorzystane' },
         expired: { class: 'bg-red-100 text-red-700', label: 'Wygasłe' },
     })[state] ?? { class: 'bg-gray-100 text-gray-600', label: state };
