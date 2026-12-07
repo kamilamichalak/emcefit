@@ -53,4 +53,33 @@ class PreviousMonthPassReservationsTest extends TestCase
                 ->where('membership.reservations.0.id', $reservation->id)
                 ->where('membership.reservations.0.cancellable', true));
     }
+
+    public function test_only_previous_month_pass_still_shows_december_classes(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 13:00'));
+
+        $client = Client::factory()->create(['invitation_used_at' => now()]);
+        $client->user->assignRole('client');
+        $type = MembershipType::factory()->create(['mode' => MembershipMode::Open, 'sessions_per_week' => null, 'entry_count' => 4]);
+        $nov = Membership::factory()->paid()->create(['client_id' => $client->id, 'membership_type_id' => $type->id, 'start_date' => '2026-11-01', 'end_date' => '2026-12-21', 'entries_remaining' => 3]);
+        $group = ClassGroup::factory()->forMonth(CarbonImmutable::parse('2026-12-01'))->create(['start_time' => '17:55']);
+        $occurrence = ClassSchedule::factory()->create(['class_group_id' => $group->id, 'date' => '2026-12-10', 'start_time' => '17:55']);
+        $reservation = Reservation::factory()->create([
+            'client_id' => $client->id, 'membership_id' => $nov->id, 'class_schedule_id' => $occurrence->id,
+            'status' => ReservationStatus::Confirmed, 'kind' => ReservationKind::OpenEntry,
+        ]);
+        $novGroup = ClassGroup::factory()->forMonth(CarbonImmutable::parse('2026-11-01'))->create(['start_time' => '17:55']);
+        Reservation::factory()->create([
+            'client_id' => $client->id, 'membership_id' => $nov->id,
+            'class_schedule_id' => ClassSchedule::factory()->create(['class_group_id' => $novGroup->id, 'date' => '2026-11-20', 'start_time' => '17:55'])->id,
+            'status' => ReservationStatus::Confirmed, 'kind' => ReservationKind::OpenEntry,
+        ]);
+
+        $this->actingAs($client->user)->get(route('client.classes.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('membership.reservations', 1)
+                ->where('membership.reservations.0.id', $reservation->id)
+                ->where('membership.reservations.0.cancellable', true));
+    }
 }

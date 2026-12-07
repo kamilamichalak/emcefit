@@ -38,7 +38,21 @@ class MyClassesController extends Controller
                 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
                 'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
             ])
-            ->first();
+            ->first()
+            // brak karnetu na ten miesiąc, ale starszy (np. listopadowy otwarty) jest jeszcze ważny
+            ?? $client?->memberships()
+                ->whereDate('start_date', '<', $month->startOfMonth()->toDateString())
+                ->whereDate('end_date', '>=', $month->startOfMonth()->toDateString())
+                ->with([
+                    'membershipType:id,name,price',
+                    'classGroups.classType:id,name,color,icon',
+                    'payments',
+                    'reservations.classSchedule.classGroup.classType:id,name,color,icon',
+                    'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
+                    'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
+                ])
+                ->latest('start_date')
+                ->first();
 
         return Inertia::render('Client/MyClasses', [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F Y')],
@@ -50,7 +64,11 @@ class MyClassesController extends Controller
                 ? $client->makeupCredits()->available()->count()
                 : 0,
             'openRemaining' => $client ? ($freeSpots->openEntitlement($client)['remaining'] ?? 0) : 0,
-            'membership' => $membership ? $this->presentMembership($membership, $this->otherMonthReservations($client, $membership, $month)) : null,
+            'membership' => $membership ? $this->presentMembership(
+                $membership,
+                $this->otherMonthReservations($client, $membership, $month),
+                $membership->start_date->lt($month->startOfMonth()) ? $month : null,
+            ) : null,
         ]);
     }
 
@@ -78,7 +96,7 @@ class MyClassesController extends Controller
             ->get();
     }
 
-    private function presentMembership(Membership $membership, ?\Illuminate\Support\Collection $extra = null): array
+    private function presentMembership(Membership $membership, ?\Illuminate\Support\Collection $extra = null, ?CarbonImmutable $inMonth = null): array
     {
         return [
             'type_name' => $membership->membershipType->name,
@@ -102,7 +120,10 @@ class MyClassesController extends Controller
                     'type_color' => $group->classType->color,
                     'type_icon' => $group->classType->icon,
                 ])->values(),
-            'reservations' => $membership->reservations->concat($extra ?? [])
+            'reservations' => $membership->reservations
+                // karnet z poprzedniego miesiąca — tylko zajęcia z oglądanego miesiąca
+                ->when($inMonth !== null, fn ($rs) => $rs->filter(fn (Reservation $r) => $r->classSchedule->date->isSameMonth($inMonth)))
+                ->concat($extra ?? [])
                 ->sortBy(fn (Reservation $reservation) => $reservation->classSchedule->date->toDateString().$reservation->classSchedule->start_time)
                 ->map(function (Reservation $reservation): array {
                     $startsAt = $reservation->startsAt();
