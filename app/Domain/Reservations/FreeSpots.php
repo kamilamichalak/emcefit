@@ -81,7 +81,10 @@ final class FreeSpots
             ->get()
             ->map(function (Membership $membership) use ($today): ?array {
                 $used = $membership->reservations->filter(fn (Reservation $r) => $this->countsAsEntry($r));
-                $remaining = (int) $membership->membershipType->entry_count - $used->count();
+                // pula wejść: z karnetu (pole „wejścia pozostałe”, np. gdy część wejść była przed systemem),
+                // a gdy puste — z typu karnetu
+                $pool = $membership->entries_remaining ?? (int) $membership->membershipType->entry_count;
+                $remaining = $pool - $used->count();
 
                 if ($remaining <= 0) {
                     return null;

@@ -339,6 +339,25 @@ class FreeSpotsTest extends TestCase
         $this->assertSame(2, Reservation::where('client_id', $client->id)->where('kind', ReservationKind::OpenEntry)->count());
     }
 
+    public function test_open_membership_pool_can_be_reduced_for_entries_used_before_the_system(): void
+    {
+        $client = $this->client();
+        // 4 wejścia, z czego 2 wykorzystane poza systemem → pula 2, ważny do konkretnej daty
+        $m = $this->openMembership($client, entries: 4);
+        $m->update(['entries_remaining' => 2, 'end_date' => '2026-11-21']);
+
+        $a = $this->occurrence('2026-11-11');
+        $b = $this->occurrence('2026-11-12');
+        $c = $this->occurrence('2026-11-13');
+
+        $this->actingAs($client->user)->get(route('client.free-spots.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('opens.0.remaining', 2));
+
+        $this->actingAs($client->user)->post(route('client.free-spots.store', $a))->assertSessionHas('success');
+        $this->actingAs($client->user)->post(route('client.free-spots.store', $b))->assertSessionHas('success');
+        $this->actingAs($client->user)->post(route('client.free-spots.store', $c))->assertSessionHas('error');
+    }
+
     public function test_open_membership_is_valid_five_weeks_from_first_entry(): void
     {
         $client = $this->client();
