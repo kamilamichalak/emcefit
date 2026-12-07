@@ -57,8 +57,11 @@ final class EnrollmentFollowUp
             ->sortBy('name', SORT_LOCALE_STRING)
             ->values();
 
-        $unpaid = $clients->map(fn (Client $c) => [$c, $current($c)])
-            ->filter(fn (array $pair) => $pair[1] !== null && $pair[1]->amountDue() > 0)
+        // wszystkie karnety z tego miesiąca — także zaczynające się w trakcie (np. wejście jednorazowe 7.12)
+        $unpaid = $clients->flatMap(fn (Client $c) => $c->memberships
+            ->filter(fn (Membership $m) => $m->start_date->isSameMonth($month))
+            ->map(fn (Membership $m) => [$c, $m]))
+            ->filter(fn (array $pair) => $pair[1]->amountDue() > 0)
             ->map(fn (array $pair) => [
                 'id' => $pair[0]->id,
                 'membership_id' => $pair[1]->id,
@@ -72,12 +75,13 @@ final class EnrollmentFollowUp
             ->values();
 
         $enrolled = $clients->filter(fn (Client $c) => $current($c) !== null)->count();
+        $unpaidEnrolled = $unpaid->filter(fn (array $row) => $row['membership_id'] === $current($clients->firstWhere('id', $row['id']))?->id)->count();
 
         return [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F'), 'previous_in' => PolishMonth::in($previous)],
             'enrolled' => $enrolled,
             'expected' => $enrolled + $notEnrolled->count(),
-            'paid' => $enrolled - $unpaid->count(),
+            'paid' => $enrolled - $unpaidEnrolled,
             'unpaidTotal' => round((float) $unpaid->sum('amount_due'), 2),
             'noEmail' => $notEnrolled->where('no_email', true)->values(),
             'notActivated' => $notEnrolled->where('no_email', false)->where('activated', false)->values(),

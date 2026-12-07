@@ -97,6 +97,16 @@ class ClientBookingTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('bookable', 1)->where('bookable.0.id', $today->id));
     }
 
+    public function test_unpaid_single_entry_shows_on_dashboard_payments_list(): void
+    {
+        $client = $this->singleEntryClient();
+
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('paymentsCurrent.unpaid.0.id', $client->id)
+                ->where('paymentsCurrent.unpaid.0.amount_due', 40));
+    }
+
     public function test_full_class_puts_client_on_waitlist(): void
     {
         $client = $this->singleEntryClient();
