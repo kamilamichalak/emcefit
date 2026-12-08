@@ -465,6 +465,10 @@ const submit = () => {
                         <p class="mt-2 text-xs text-gray-500">Albo wybierz zajęcia poniżej.</p>
                     </div>
 
+                    <p v-if="enrollmentOpen && !hasSubmission && !ctx.admin_mode" class="text-sm text-gray-700">
+                        <span class="font-semibold text-gray-900">Karnet stały (zamknięty):</span>
+                        zaznacz zajęcia, na które chcesz chodzić co tydzień — cena pojawi się w podsumowaniu.
+                    </p>
                     <div v-if="enrollmentOpen" class="grid gap-4 lg:grid-cols-[1fr_18rem]">
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                         <div v-for="col in columns" :key="col.value" class="rounded-lg bg-white shadow-sm">
