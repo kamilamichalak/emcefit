@@ -26,6 +26,8 @@ use Inertia\Response;
 
 class ScheduleController extends Controller
 {
+    private const MONTHS_LOCATIVE = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
+
     use ResolvesMonth;
 
     public function index(Request $request): Response
@@ -38,8 +40,9 @@ class ScheduleController extends Controller
                 $month->endOfMonth()->toDateString(),
             ])
             ->with([
-                'classGroup.classType:id,name,color,icon',
+                'classGroup.classType:id,name,color,icon,has_variants',
                 'classGroup.trainer.user:id,name',
+                'variant:id,name',
                 'reservations.client.user:id,name',
                 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
             ])
@@ -64,6 +67,10 @@ class ScheduleController extends Controller
                     'capacity' => $occurrence->classGroup->capacity,
                     'cancellation_reason' => $occurrence->cancellation_reason,
                     'holiday' => $occurrence->holiday,
+                    // warianty (np. TBC: „Duże piłki”) — tylko dla typów z biblioteką wariantów
+                    'has_variants' => (bool) $occurrence->classGroup->classType->has_variants,
+                    'variant_id' => $occurrence->class_variant_id,
+                    'variant_name' => $occurrence->variant?->name,
                     // od 2027 przy odwołaniu pytamy, czy to święto (bez odliczeń); podpowiedź dla dni wolnych
                     'asks_holiday' => \App\Domain\Reservations\MakeupRules::appliesTo($occurrence->date),
                     'public_holiday' => \App\Support\PolishHolidays::is($occurrence->date),
@@ -73,7 +80,21 @@ class ScheduleController extends Controller
                 ];
             });
 
+        $withVariants = $occurrences->filter(fn (array $o) => $o['has_variants'] && $o['status'] !== \App\Domain\Scheduling\Enums\ClassOccurrenceStatus::Cancelled->value);
+        $today = now(config('app.class_timezone', 'Europe/Warsaw'))->toDateString();
+        $upcomingVariants = $withVariants->filter(fn (array $o) => $o['date'] >= $today);
+
         return Inertia::render('Admin/Schedule/Index', [
+            'variants' => \App\Domain\Scheduling\Models\ClassVariant::query()->visible()->orderBy('name')->get(['id', 'name']),
+            // zachęta „TBC w grudniu: 9 z 16 bez wariantu” — tylko gdy czegoś brakuje i miesiąc trwa
+            // liczymy od dziś (czas polski) — brak wariantu przy minionych zajęciach już nie ma znaczenia
+            'variantsMissing' => [
+                'missing' => $upcomingVariants->whereNull('variant_id')->count(),
+                'total' => $upcomingVariants->count(),
+                'from' => $today,
+                'month_locative' => self::MONTHS_LOCATIVE[$month->month - 1].' '.$month->year,
+                'type_names' => $withVariants->pluck('type_name')->unique()->values(),
+            ],
             'month' => $this->presentMonth($month),
             'occurrences' => $occurrences,
             'generated' => $occurrences->isNotEmpty(),

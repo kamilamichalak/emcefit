@@ -28,7 +28,10 @@ class ClassTypeController extends Controller
                     'color' => $classType->color,
                     'icon' => $classType->icon,
                     'default_capacity' => $classType->default_capacity,
+                    'has_variants' => $classType->has_variants,
                 ]),
+            // biblioteka wariantów (np. TBC: małe piłki, hantle…) — zarządzanie rzadkie, na dole strony
+            'variants' => \App\Domain\Scheduling\Models\ClassVariant::query()->orderBy('hidden')->orderBy('name')->get(['id', 'name', 'hidden']),
         ]);
     }
 
@@ -39,7 +42,8 @@ class ClassTypeController extends Controller
 
     public function store(StoreClassTypeRequest $request, CreateClassType $createClassType): RedirectResponse
     {
-        $createClassType->handle($request->toData());
+        $created = $createClassType->handle($request->toData());
+        \App\Domain\Scheduling\Models\ClassType::query()->whereKey($created->id)->update(['has_variants' => $request->boolean('has_variants')]);
 
         return redirect()->route('admin.class-types.index')
             ->with('success', 'Typ zajęć został dodany.');
@@ -56,6 +60,7 @@ class ClassTypeController extends Controller
                 'color' => $classType->color,
                 'icon' => $classType->icon,
                 'default_capacity' => $classType->default_capacity,
+                'has_variants' => $classType->has_variants,
             ],
         ]);
     }
@@ -63,6 +68,7 @@ class ClassTypeController extends Controller
     public function update(UpdateClassTypeRequest $request, ClassType $classType, UpdateClassType $updateClassType): RedirectResponse
     {
         $updateClassType->handle($classType, $request->toData());
+        $classType->update(['has_variants' => $request->boolean('has_variants')]);
 
         return redirect()->route('admin.class-types.index')
             ->with('success', 'Typ zajęć został zaktualizowany.');

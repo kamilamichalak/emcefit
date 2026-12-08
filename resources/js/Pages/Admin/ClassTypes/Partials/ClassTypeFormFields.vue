@@ -64,6 +64,16 @@ const icons = CLASS_TYPE_ICONS;
             </div>
         </div>
 
+        <label class="flex items-start gap-2 text-sm text-gray-700">
+            <input v-model="form.has_variants" type="checkbox" class="mt-0.5 rounded border-gray-300 text-indigo-600" />
+            <span>
+                Ma warianty
+                <span class="block text-xs text-gray-500">
+                    Np. TBC: przy każdych zajęciach w grafiku można wybrać, co danego dnia (małe piłki, obwód…). Klientki zobaczą to przy zajęciach.
+                </span>
+            </span>
+        </label>
+
         <div>
             <InputLabel value="Ikona" />
             <div class="mt-1 flex flex-wrap gap-2">

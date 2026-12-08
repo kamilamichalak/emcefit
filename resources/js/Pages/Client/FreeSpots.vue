@@ -31,8 +31,8 @@ const booking = ref(null);
 const book = async (day, item) => {
     const ok = await confirmDialog(
         item.free <= 0
-            ? `Zajęcia są pełne. Dopisać Cię do listy oczekujących?\n${item.type_name}, ${day.label.toLowerCase()}, ${item.start_time}`
-            : `Zapisać Cię na zajęcia?\n${item.type_name}, ${day.label.toLowerCase()}, ${item.start_time}`,
+            ? `Zajęcia są pełne. Dopisać Cię do listy oczekujących?\n${item.type_name}${item.variant ? ` (${item.variant})` : ''}, ${day.label.toLowerCase()}, ${item.start_time}`
+            : `Zapisać Cię na zajęcia?\n${item.type_name}${item.variant ? ` (${item.variant})` : ''}, ${day.label.toLowerCase()}, ${item.start_time}`,
         { confirmText: item.free <= 0 ? 'Dopisz mnie' : 'Zapisz mnie' },
     );
     if (!ok) return;
@@ -101,7 +101,7 @@ const book = async (day, item) => {
                                 <div class="min-w-0 flex-1">
                                     <div class="font-medium text-gray-900">{{ item.start_time }}–{{ item.end_time }}</div>
                                     <div class="text-sm text-gray-600">
-                                        {{ item.type_name }} ·
+                                        {{ item.type_name }}<template v-if="item.variant"> ({{ item.variant }})</template> ·
                                         <span v-if="item.free <= 0" class="text-red-600">
                                             pełne<template v-if="item.waiting"> · czeka: {{ item.waiting }}</template>
                                         </span>

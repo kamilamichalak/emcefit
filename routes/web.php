@@ -135,6 +135,10 @@ Route::middleware(['auth', 'role:admin'])
 
         // Typy zajęć (słownik) — niezależne od grafiku
         Route::get('class-types', [ClassTypeController::class, 'index'])->name('class-types.index');
+        Route::post('warianty', [\App\Http\Controllers\Admin\ClassVariantController::class, 'store'])->name('class-variants.store');
+        Route::patch('warianty/{variant}', [\App\Http\Controllers\Admin\ClassVariantController::class, 'update'])->name('class-variants.update');
+        Route::patch('schedule/warianty', [\App\Http\Controllers\Admin\ClassVariantController::class, 'assignMany'])->name('schedule.variants');
+        Route::patch('schedule/occurrences/{occurrence}/wariant', [\App\Http\Controllers\Admin\ClassVariantController::class, 'assign'])->name('schedule.occurrences.variant');
         Route::get('class-types/create', [ClassTypeController::class, 'create'])->name('class-types.create');
         Route::post('class-types', [ClassTypeController::class, 'store'])->name('class-types.store');
         Route::get('class-types/{classType}/edit', [ClassTypeController::class, 'edit'])->name('class-types.edit');

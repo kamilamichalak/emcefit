@@ -201,7 +201,7 @@ final class FreeSpots
         $occurrences = ClassSchedule::query()
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->where('status', '!=', ClassOccurrenceStatus::Cancelled)
-            ->with(['classGroup.classType', 'reservations'])
+            ->with(['classGroup.classType', 'variant:id,name', 'reservations'])
             ->orderBy('date')
             ->orderBy('start_time')
             ->get();

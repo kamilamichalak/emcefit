@@ -26,6 +26,7 @@ class StoreClassTypeRequest extends FormRequest
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'icon' => ['required', 'string', Rule::in(ClassType::ICONS)],
             'default_capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'has_variants' => ['sometimes', 'boolean'],
         ];
     }
 

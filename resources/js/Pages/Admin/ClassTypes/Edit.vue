@@ -15,6 +15,7 @@ const form = useForm({
     color: props.classType.color ?? '#E91E63',
     icon: props.classType.icon ?? 'Dumbbell',
     default_capacity: props.classType.default_capacity ?? 20,
+    has_variants: props.classType.has_variants ?? false,
 });
 
 const submit = () => form.put(route('admin.class-types.update', props.classType.id));

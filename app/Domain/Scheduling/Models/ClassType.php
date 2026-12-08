@@ -31,12 +31,14 @@ class ClassType extends Model
         'color',
         'icon',
         'default_capacity',
+        'has_variants',
     ];
 
     protected function casts(): array
     {
         return [
             'default_capacity' => 'integer',
+            'has_variants' => 'boolean',
         ];
     }
 

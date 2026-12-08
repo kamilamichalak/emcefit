@@ -1,12 +1,29 @@
 <script setup>
-import { confirmDialog } from '@/Utils/dialog';
+import { confirmDialog, promptDialog } from '@/Utils/dialog';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 
 defineProps({
     classTypes: { type: Array, default: () => [] },
+    variants: { type: Array, default: () => [] },
 });
+
+const addVariant = async () => {
+    const name = (await promptDialog('Nazwa nowego wariantu (np. Małe piłki):', { confirmText: 'Dodaj' }))?.trim();
+    if (name) router.post(route('admin.class-variants.store'), { name }, { preserveScroll: true });
+};
+
+const renameVariant = async (variant) => {
+    const name = (await promptDialog('Nowa nazwa wariantu:', { confirmText: 'Zapisz', value: variant.name }))?.trim();
+    if (name && name !== variant.name) {
+        router.patch(route('admin.class-variants.update', variant.id), { name }, { preserveScroll: true });
+    }
+};
+
+const toggleVariant = (variant) => {
+    router.patch(route('admin.class-variants.update', variant.id), { hidden: !variant.hidden }, { preserveScroll: true });
+};
 
 const remove = async (classType) => {
     if (await confirmDialog(`Usunąć typ zajęć „${classType.name}”?`, { confirmText: 'Usuń', danger: true })) {
@@ -93,6 +110,27 @@ const remove = async (classType) => {
                         </tbody>
                     </table>
                 </div>
+
+                <details v-if="classTypes.some((t) => t.has_variants)" class="bg-white p-4 shadow-sm sm:rounded-lg">
+                    <summary class="cursor-pointer text-sm font-medium text-gray-700">
+                        Warianty zajęć ({{ classTypes.filter((t) => t.has_variants).map((t) => t.name).join(', ') }})
+                    </summary>
+                    <p class="mt-2 text-xs text-gray-500">
+                        Wybiera się je przy konkretnych zajęciach w grafiku. Ukryte nie pojawiają się na liście wyboru, ale zostają przy zajęciach, którym już je przypisano.
+                    </p>
+                    <ul class="mt-3 divide-y divide-gray-100 text-sm">
+                        <li v-for="variant in variants" :key="variant.id" class="flex items-center justify-between py-2">
+                            <span :class="variant.hidden ? 'text-gray-400 line-through' : 'text-gray-800'">{{ variant.name }}</span>
+                            <span class="flex gap-3">
+                                <button type="button" class="text-indigo-600 hover:text-indigo-900" @click="renameVariant(variant)">Zmień nazwę</button>
+                                <button type="button" class="text-gray-500 hover:text-gray-800" @click="toggleVariant(variant)">
+                                    {{ variant.hidden ? 'Przywróć' : 'Ukryj' }}
+                                </button>
+                            </span>
+                        </li>
+                    </ul>
+                    <button type="button" class="mt-3 text-sm font-medium text-indigo-600 hover:text-indigo-900" @click="addVariant">+ Dodaj wariant</button>
+                </details>
             </div>
         </div>
     </AuthenticatedLayout>

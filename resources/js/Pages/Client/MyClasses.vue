@@ -209,7 +209,7 @@ const reservationBadge = {
                                     <div class="min-w-0 flex-1">
                                         <div class="font-medium text-gray-900">{{ res.date }}</div>
                                         <div class="text-sm text-gray-600">
-                                            {{ res.start_time }} · {{ res.type_name }}
+                                            {{ res.start_time }} · {{ res.type_name }}<span v-if="res.variant" class="text-gray-500"> · {{ res.variant }}</span>
                                             <span v-if="kindLabel[res.kind] && !res.makeup_for && res.status !== 'zwolnione'" class="text-indigo-700">· {{ kindLabel[res.kind] }}</span>
                                         </div>
                                         <div v-if="res.makeup_for && res.status !== 'zwolnione'" class="text-xs text-indigo-700">odrabiasz za: {{ res.makeup_for }}</div>

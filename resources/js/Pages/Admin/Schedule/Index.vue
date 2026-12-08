@@ -5,7 +5,8 @@ import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import { readableTextColor } from '@/Utils/color';
 import { iconComponent } from '@/Utils/classTypeIcons';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import Modal from '@/Components/Modal.vue';
 
 const props = defineProps({
     month: { type: Object, required: true },
@@ -15,7 +16,74 @@ const props = defineProps({
     enrollmentOpen: { type: Boolean, default: false },
     notification: { type: Object, default: () => ({ sent_at: null, sent_count: null, recipients: 0 }) },
     monthEnded: { type: Boolean, default: false },
+    variants: { type: Array, default: () => [] },
+    variantsMissing: { type: Object, default: () => ({ missing: 0, total: 0, type_names: [], from: '' }) },
 });
+
+// ── Warianty zajęć (np. TBC: „Duże piłki”) — nieobowiązkowe, ustawiane na konkretny dzień ──
+const NEW_VARIANT = '__new';
+
+// nowy wariant w bibliotece; zwraca jego id po odświeżeniu listy
+const addVariant = () =>
+    new Promise(async (resolve) => {
+        const name = (await promptDialog('Nazwa nowego wariantu (np. „Duże piłki”):', { confirmText: 'Dodaj', required: true }))?.trim();
+        if (!name) return resolve(null);
+        router.post(route('admin.class-variants.store'), { name }, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => resolve(props.variants.find((v) => v.name.toLowerCase() === name.toLowerCase())?.id ?? null),
+            onError: () => resolve(null),
+        });
+    });
+
+const assignVariant = async (item, value) => {
+    let id = value === '' ? null : value;
+    if (id === NEW_VARIANT) {
+        id = await addVariant();
+        if (id === null) return;
+    }
+    router.patch(route('admin.schedule.occurrences.variant', item.id), { class_variant_id: id }, { preserveScroll: true, preserveState: true });
+};
+
+// zachęta nad kalendarzem — można schować (pamiętane w przeglądarce, osobno dla miesiąca)
+const bannerKey = computed(() => `variants-banner-hidden-${props.month.value}`);
+const bannerHidden = ref(typeof localStorage !== 'undefined' && localStorage.getItem(`variants-banner-hidden-${props.month.value}`) === '1');
+const hideBanner = () => {
+    bannerHidden.value = true;
+    localStorage.setItem(bannerKey.value, '1');
+};
+
+// lista całego miesiąca („Uzupełnij”)
+const variantModal = ref(false);
+const variantDraft = reactive({});
+// od dziś — minione można poprawić w szczegółach dnia
+const variantRows = computed(() => props.occurrences.filter((o) => o.has_variants && o.date >= props.variantsMissing.from));
+const openVariantModal = () => {
+    for (const o of variantRows.value) variantDraft[o.id] = o.variant_id ?? '';
+    variantModal.value = true;
+};
+const draftChanged = async (row, value) => {
+    if (value !== NEW_VARIANT) return;
+    variantDraft[row.id] = row.variant_id ?? '';
+    variantModal.value = false; // okno z pytaniem o nazwę musi być na wierzchu
+    const id = await addVariant();
+    variantModal.value = true;
+    if (id !== null) variantDraft[row.id] = id;
+};
+const saveVariants = () => {
+    const items = variantRows.value
+        .filter((o) => (variantDraft[o.id] || null) !== (o.variant_id ?? null))
+        .map((o) => ({ id: o.id, class_variant_id: variantDraft[o.id] || null }));
+    if (!items.length) {
+        variantModal.value = false;
+        return;
+    }
+    router.patch(route('admin.schedule.variants'), { items }, { preserveScroll: true, onSuccess: () => (variantModal.value = false) });
+};
+const rowDate = (o) => {
+    const d = new Date(o.date + 'T12:00:00');
+    return `${dayNames[(d.getDay() + 6) % 7]} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
 
 const dayNames = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
 
@@ -262,6 +330,24 @@ const restoreOccurrence = async (item) => {
                     </div>
                 </div>
 
+                <!-- Warianty (np. TBC) — zachęta, nieobowiązkowa -->
+                <div
+                    v-if="variantsMissing.missing > 0 && !monthEnded && !bannerHidden"
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-900"
+                >
+                    <span>
+                        {{ variantsMissing.type_names.join(' / ') }} w {{ variantsMissing.month_locative }}:
+                        {{ variantsMissing.missing }} z {{ variantsMissing.total }} nadchodzących zajęć bez wariantu.
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <button type="button" class="rounded-md bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-500" @click="openVariantModal">Uzupełnij</button>
+                        <button type="button" class="text-indigo-400 hover:text-indigo-700" aria-label="Schowaj" @click="hideBanner">✕</button>
+                    </span>
+                </div>
+                <p v-else-if="variantsMissing.total > 0" class="text-right text-xs">
+                    <button type="button" class="text-indigo-700 underline" @click="openVariantModal">Warianty {{ variantsMissing.type_names.join(' / ') }}</button>
+                </p>
+
                 <!-- Kalendarz -->
                 <div class="overflow-hidden rounded-lg bg-white shadow-sm">
                     <div class="grid grid-cols-7 border-b border-gray-100 bg-gray-50 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -328,6 +414,16 @@ const restoreOccurrence = async (item) => {
                                             <ClassTypeBadge :color="item.type_color" :icon="item.type_icon" size="sm" />
                                             {{ item.type_name }}
                                         </span>
+                                        <select
+                                            v-if="item.has_variants && item.status !== 'odwolane'"
+                                            class="mt-1 block rounded-md border-gray-300 py-1 pl-2 pr-8 text-xs"
+                                            :value="item.variant_id ?? ''"
+                                            @change="assignVariant(item, $event.target.value === '' || $event.target.value === NEW_VARIANT ? $event.target.value : Number($event.target.value))"
+                                        >
+                                            <option value="">— wariant —</option>
+                                            <option v-for="v in variants" :key="v.id" :value="v.id">{{ v.name }}</option>
+                                            <option :value="NEW_VARIANT">+ Dodaj nowy…</option>
+                                        </select>
                                     </td>
                                     <td class="py-2 pr-4 text-gray-600">{{ item.trainer_name || '—' }}</td>
                                     <td class="py-2 pr-4 text-gray-600">
@@ -426,5 +522,35 @@ const restoreOccurrence = async (item) => {
                 </div>
             </div>
         </div>
+        <Modal :show="variantModal" max-width="lg" @close="variantModal = false">
+            <div class="p-6">
+                <h3 class="text-lg font-semibold text-gray-900">
+                    Warianty {{ variantsMissing.type_names.join(' / ') }} — <span class="capitalize">{{ month.label }}</span>
+                </h3>
+                <p class="mt-1 text-xs text-gray-500">Nieobowiązkowe. Dziewczyny zobaczą wariant przy zajęciach w aplikacji.</p>
+                <div class="mt-4 max-h-[60vh] divide-y divide-gray-100 overflow-y-auto">
+                    <div v-for="row in variantRows" :key="row.id" class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                        <span class="text-gray-700" :class="row.status === 'odwolane' ? 'text-gray-400 line-through' : ''">
+                            <span class="inline-block w-20 whitespace-nowrap">{{ rowDate(row) }}</span> {{ row.start_time }} {{ row.type_name }}
+                        </span>
+                        <span v-if="row.status === 'odwolane'" class="text-xs text-gray-400">odwołane</span>
+                        <select
+                            v-else
+                            v-model="variantDraft[row.id]"
+                            class="rounded-md border-gray-300 py-1 pl-2 pr-8 text-sm"
+                            @change="draftChanged(row, variantDraft[row.id])"
+                        >
+                            <option value="">— wybierz —</option>
+                            <option v-for="v in variants" :key="v.id" :value="v.id">{{ v.name }}</option>
+                            <option :value="NEW_VARIANT">+ Dodaj nowy…</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" class="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" @click="variantModal = false">Anuluj</button>
+                    <button type="button" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500" @click="saveVariants">Zapisz</button>
+                </div>
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>

@@ -81,6 +81,7 @@ class FreeSpotController extends Controller
                         'start_time' => $start->format('H:i'),
                         'end_time' => $start->addMinutes($occurrence->classGroup->duration_minutes)->format('H:i'),
                         'type_name' => $occurrence->classGroup->classType->name,
+                        'variant' => $occurrence->variant?->name,
                         'type_color' => $occurrence->classGroup->classType->color,
                         'type_icon' => $occurrence->classGroup->classType->icon,
                         'free' => $row['free'],

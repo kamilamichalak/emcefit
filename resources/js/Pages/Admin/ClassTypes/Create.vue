@@ -11,6 +11,7 @@ const form = useForm({
     color: '#E91E63',
     icon: 'Dumbbell',
     default_capacity: 20,
+    has_variants: false,
 });
 
 const submit = () => form.post(route('admin.class-types.store'));

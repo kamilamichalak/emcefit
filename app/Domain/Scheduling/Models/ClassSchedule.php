@@ -19,6 +19,7 @@ class ClassSchedule extends Model
     protected $table = 'class_schedule';
 
     protected $fillable = [
+        'class_variant_id',
         'class_group_id',
         'date',
         'start_time',
@@ -49,6 +50,11 @@ class ClassSchedule extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    public function variant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ClassVariant::class, 'class_variant_id');
     }
 
     /**

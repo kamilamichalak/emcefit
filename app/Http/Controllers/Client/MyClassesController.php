@@ -35,6 +35,7 @@ class MyClassesController extends Controller
                 'classGroups.classType:id,name,color,icon',
                 'payments',
                 'reservations.classSchedule.classGroup.classType:id,name,color,icon',
+                'reservations.classSchedule.variant:id,name',
                 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
                 'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
             ])
@@ -48,6 +49,7 @@ class MyClassesController extends Controller
                     'classGroups.classType:id,name,color,icon',
                     'payments',
                     'reservations.classSchedule.classGroup.classType:id,name,color,icon',
+                'reservations.classSchedule.variant:id,name',
                     'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
                     'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
                 ])
@@ -90,6 +92,7 @@ class MyClassesController extends Controller
             ->with([
                 'membership.payments',
                 'classSchedule.classGroup.classType:id,name,color,icon',
+                'classSchedule.variant:id,name',
                 'consumedCredit.sourceReservation.classSchedule.classGroup.classType',
                 'makeupCredit.consumer.classSchedule.classGroup.classType',
             ])
@@ -135,6 +138,7 @@ class MyClassesController extends Controller
                         'starts_at' => $startsAt->toIso8601String(),
                         'is_past' => $startsAt->isPast(),
                         'type_name' => $reservation->classSchedule->classGroup->classType->name,
+                        'variant' => $reservation->classSchedule->variant?->name,
                         'type_color' => $reservation->classSchedule->classGroup->classType->color,
                         'type_icon' => $reservation->classSchedule->classGroup->classType->icon,
                         'status' => $reservation->status->value,

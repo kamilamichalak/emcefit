@@ -37,7 +37,7 @@ class DashboardController extends Controller
                 // + starsze karnety wciąż ważne (np. listopadowy otwarty z wejściami do 20.12)
                 ->where(fn ($q) => $q->whereIn('start_date', [$thisMonth->toDateString(), $nextMonth->toDateString()])
                     ->orWhereDate('end_date', '>=', $thisMonth->toDateString()))
-                ->with(['membershipType:id,name', 'payments', 'reservations.classSchedule.classGroup.classType:id,name,color,icon', 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType', 'reservations.makeupCredit.consumer.classSchedule.classGroup.classType'])
+                ->with(['membershipType:id,name', 'payments', 'reservations.classSchedule.classGroup.classType:id,name,color,icon', 'reservations.classSchedule.variant:id,name', 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType', 'reservations.makeupCredit.consumer.classSchedule.classGroup.classType'])
                 ->get()
             : collect();
 
@@ -59,6 +59,7 @@ class DashboardController extends Controller
                 'end_time' => CarbonImmutable::parse($r->classSchedule->start_time)
                     ->addMinutes($r->classSchedule->classGroup->duration_minutes)->format('H:i'),
                 'type_name' => $r->classSchedule->classGroup->classType->name,
+                'variant' => $r->classSchedule->variant?->name,
                 'type_color' => $r->classSchedule->classGroup->classType->color,
                 'type_icon' => $r->classSchedule->classGroup->classType->icon,
                 'status' => $r->status->value,
