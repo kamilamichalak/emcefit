@@ -52,4 +52,18 @@ class EmailSubmissionTest extends TestCase
 
         $this->assertSame(0, EmailSubmission::count());
     }
+
+    public function test_existing_account_is_sent_to_login_instead_of_thanks(): void
+    {
+        \App\Models\User::factory()->create(['email' => 'konto@przyklad.pl']);
+
+        $this->post('/dane', ['full_name' => 'Anna Nowak', 'email' => 'Konto@Przyklad.pl', 'consent' => true])
+            ->assertRedirect('/dane')
+            ->assertSessionHas('has_account', true)
+            ->assertSessionMissing('success');
+
+        $this->followingRedirects()
+            ->post('/dane', ['full_name' => 'Anna Nowak', 'email' => 'konto@przyklad.pl', 'consent' => true])
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('EmailSubmission')->where('hasAccount', true));
+    }
 }

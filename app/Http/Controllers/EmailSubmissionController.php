@@ -11,13 +11,17 @@ use Inertia\Response;
 
 /**
  * Publiczny formularz zbierania prawdziwych e-maili klientek (bez logowania).
- * Strona nigdy nie pokazuje innych wpisów — po wysłaniu tylko podziękowanie.
+ * Od 9.12.2026 na górze „Masz już konto? Zaloguj się”, formularz schowany niżej —
+ * zostaje dla klientek bez maila (podpowiedź w panelu Majki), ale nie myli tych, które konto już mają.
+ * Strona nigdy nie pokazuje innych wpisów.
  */
 class EmailSubmissionController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('EmailSubmission');
+        return Inertia::render('EmailSubmission', [
+            'hasAccount' => (bool) session('has_account'),
+        ]);
     }
 
     public function store(StoreEmailSubmissionRequest $request, ProcessEmailSubmission $process): RedirectResponse
@@ -30,10 +34,16 @@ class EmailSubmissionController extends Controller
 
         // konto + zaproszenie od razu (wątpliwe przypadki zostają do decyzji studia);
         // formularz ma zawsze zadziałać — błąd tutaj tylko logujemy
+        $result = null;
         try {
-            $process->handle($submission);
+            $result = $process->handle($submission);
         } catch (\Throwable $e) {
             report($e);
+        }
+
+        // adres jest już na koncie — zamiast „dziękujemy” odsyłamy do logowania (zgłoszenie 9.12.2026)
+        if ($result === 'existing') {
+            return redirect()->route('email-submission.create')->with('has_account', true);
         }
 
         return redirect()->route('email-submission.create')->with('success', 'Dziękujemy! Twoje dane zostały zapisane.');

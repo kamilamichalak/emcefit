@@ -31,9 +31,10 @@ class EmailSubmissionAutoAccountTest extends TestCase
         return $client->fresh('user');
     }
 
-    private function submit(string $name, string $email): void
+    private function submit(string $name, string $email): \Illuminate\Testing\TestResponse
     {
-        $this->post('/dane', ['full_name' => $name, 'email' => $email, 'consent' => true])->assertSessionHas('success');
+        // przyjęte zawsze: „dziękujemy” albo (adres już na koncie) odesłanie do logowania
+        return $this->post('/dane', ['full_name' => $name, 'email' => $email, 'consent' => true])->assertRedirect('/dane');
     }
 
     public function test_known_client_is_not_bound_automatically(): void
@@ -90,7 +91,7 @@ class EmailSubmissionAutoAccountTest extends TestCase
         $client = $this->listClient('Anna Nowak');
         $client->user->update(['email' => 'anna.n@przyklad.pl']);
 
-        $this->submit('Anna Nowak', 'anna.n@przyklad.pl');
+        $this->submit('Anna Nowak', 'anna.n@przyklad.pl')->assertSessionHas('has_account', true);
 
         $this->assertSame(1, Client::count());
         Mail::assertNothingSent();
