@@ -48,11 +48,12 @@ final class SeatHolds
             return $this->cache[$monthKey];
         }
 
-        $current = Membership::query()->whereDate('start_date', $month->toDateString())->with(['payments', 'classGroups'])->get()->keyBy('client_id');
+        $current = Membership::query()->regular()->whereDate('start_date', $month->toDateString())->with(['payments', 'classGroups'])->get()->keyBy('client_id');
 
         $notEnrolled = [];
         $unpaid = [];
         Membership::query()
+            ->regular()
             ->whereDate('start_date', $month->subMonthNoOverflow()->toDateString())
             ->with('classGroups')
             ->get()

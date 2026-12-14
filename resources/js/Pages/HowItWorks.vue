@@ -42,6 +42,11 @@ const steps = [
         img: '7-wolne-miejsca.png',
     },
     {
+        title: 'Wejście jednorazowe',
+        text: 'Chcesz przyjść tylko raz albo na dodatkowy trening? Na dole strony zapisów kliknij „Wejście jednorazowe”, zaznacz zajęcia z wolnym miejscem (możesz kilka naraz) i kliknij „Zapisuję się”. Wejście kosztuje 40 zł, a przy karnecie na ten miesiąc 20 zł. Zapłać przelewem albo gotówką najpóźniej na zajęciach. Nie dasz rady przyjść? Zwolnij miejsce co najmniej godzinę przed — wejście wróci i wybierzesz inny termin do końca miesiąca.',
+        img: '9-wejscie-jednorazowe.png',
+    },
+    {
         title: 'Coś nie działa?',
         text: 'Kliknij „Pomoc” i napisz, w czym problem. Odpowiemy mailem. Formularz działa też bez logowania — link jest na stronie logowania.',
         img: '8-pomoc.png',

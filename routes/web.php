@@ -2,20 +2,25 @@
 
 use App\Http\Controllers\Admin\ClassGroupController;
 use App\Http\Controllers\Admin\ClassTypeController;
+use App\Http\Controllers\Admin\ClassVariantController;
+use App\Http\Controllers\Admin\ClientBookingController;
 use App\Http\Controllers\Admin\ClientController;
-use App\Http\Controllers\Admin\EnrollmentFollowUpController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EnrollmentFollowUpController;
 use App\Http\Controllers\Admin\MembershipController;
 use App\Http\Controllers\Admin\MembershipTypeController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ScheduleController;
-use App\Http\Controllers\Client\PaymentInfoController as ClientPaymentInfoController;
-use App\Http\Controllers\Client\MailPreferenceController as ClientMailPreferenceController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Client\DeductionController;
 use App\Http\Controllers\Client\EnrollmentController as ClientEnrollmentController;
 use App\Http\Controllers\Client\FreeSpotController as ClientFreeSpotController;
+use App\Http\Controllers\Client\MailPreferenceController as ClientMailPreferenceController;
 use App\Http\Controllers\Client\MyClassesController as ClientMyClassesController;
+use App\Http\Controllers\Client\PaymentInfoController as ClientPaymentInfoController;
 use App\Http\Controllers\Client\ReservationController as ClientReservationController;
+use App\Http\Controllers\Client\SingleEntryController;
 use App\Http\Controllers\ClientActivationController;
 use App\Http\Controllers\ClientPasswordResetController;
 use App\Http\Controllers\EmailSubmissionController;
@@ -82,7 +87,9 @@ Route::middleware(['auth', 'role:client'])
         Route::patch('reservations/{reservation}/cancel', [ClientReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::get('wolne-miejsca', [ClientFreeSpotController::class, 'index'])->name('free-spots.index');
         Route::post('wolne-miejsca/{occurrence}', [ClientFreeSpotController::class, 'store'])->middleware('throttle:20,1')->name('free-spots.store');
-        Route::post('odliczenie/{credit}', [\App\Http\Controllers\Client\DeductionController::class, 'store'])->middleware('throttle:20,1')->name('deductions.store');
+        Route::get('wejscie-jednorazowe', [SingleEntryController::class, 'index'])->name('single-entry.index');
+        Route::post('wejscie-jednorazowe', [SingleEntryController::class, 'store'])->middleware('throttle:10,1')->name('single-entry.store');
+        Route::post('odliczenie/{credit}', [DeductionController::class, 'store'])->middleware('throttle:20,1')->name('deductions.store');
         Route::get('enrollment', [ClientEnrollmentController::class, 'create'])->name('enrollment.create');
         Route::post('enrollment', [ClientEnrollmentController::class, 'store'])->name('enrollment.store');
         Route::post('enrollment/otwarty', [ClientEnrollmentController::class, 'storeOpen'])->middleware('throttle:10,1')->name('enrollment.open');
@@ -99,7 +106,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('clients/{client}/enrollment/repeat', [EnrollmentFollowUpController::class, 'repeat'])->name('clients.enrollment.repeat');
         Route::post('memberships/{membership}/settle', [EnrollmentFollowUpController::class, 'settle'])->name('memberships.settle');
-        Route::post('odliczenia/{credit}/zwrot', [\App\Http\Controllers\Admin\RefundController::class, 'store'])->name('deductions.refund');
+        Route::post('odliczenia/{credit}/zwrot', [RefundController::class, 'store'])->name('deductions.refund');
 
         // Klienci
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
@@ -109,7 +116,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('clients/{client}/edit', [ClientController::class, 'edit'])->name('clients.edit');
         Route::put('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::patch('clients/{client}/status', [ClientController::class, 'updateStatus'])->name('clients.status');
-        Route::post('clients/{client}/zapis/{occurrence}', [\App\Http\Controllers\Admin\ClientBookingController::class, 'store'])->name('clients.book');
+        Route::post('clients/{client}/zapis/{occurrence}', [ClientBookingController::class, 'store'])->name('clients.book');
         Route::post('clients/{client}/invitation', [ClientController::class, 'sendInvitation'])->middleware('throttle:10,1')->name('clients.invitation');
 
         // Karnety klienta
@@ -135,10 +142,10 @@ Route::middleware(['auth', 'role:admin'])
 
         // Typy zajęć (słownik) — niezależne od grafiku
         Route::get('class-types', [ClassTypeController::class, 'index'])->name('class-types.index');
-        Route::post('warianty', [\App\Http\Controllers\Admin\ClassVariantController::class, 'store'])->name('class-variants.store');
-        Route::patch('warianty/{variant}', [\App\Http\Controllers\Admin\ClassVariantController::class, 'update'])->name('class-variants.update');
-        Route::patch('schedule/warianty', [\App\Http\Controllers\Admin\ClassVariantController::class, 'assignMany'])->name('schedule.variants');
-        Route::patch('schedule/occurrences/{occurrence}/wariant', [\App\Http\Controllers\Admin\ClassVariantController::class, 'assign'])->name('schedule.occurrences.variant');
+        Route::post('warianty', [ClassVariantController::class, 'store'])->name('class-variants.store');
+        Route::patch('warianty/{variant}', [ClassVariantController::class, 'update'])->name('class-variants.update');
+        Route::patch('schedule/warianty', [ClassVariantController::class, 'assignMany'])->name('schedule.variants');
+        Route::patch('schedule/occurrences/{occurrence}/wariant', [ClassVariantController::class, 'assign'])->name('schedule.occurrences.variant');
         Route::get('class-types/create', [ClassTypeController::class, 'create'])->name('class-types.create');
         Route::post('class-types', [ClassTypeController::class, 'store'])->name('class-types.store');
         Route::get('class-types/{classType}/edit', [ClassTypeController::class, 'edit'])->name('class-types.edit');

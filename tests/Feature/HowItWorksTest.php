@@ -16,7 +16,7 @@ class HowItWorksTest extends TestCase
         $this->get('/jak-to-dziala')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('HowItWorks'));
 
-        foreach (['1-zaproszenie', '2-aktywacja', '3-panel', '4-zapisy', '5-zglos', '6-moje-zajecia', '7-wolne-miejsca', '8-pomoc'] as $img) {
+        foreach (['1-zaproszenie', '2-aktywacja', '3-panel', '4-zapisy', '5-zglos', '6-moje-zajecia', '7-wolne-miejsca', '8-pomoc', '9-wejscie-jednorazowe'] as $img) {
             $this->assertFileExists(public_path("images/jak-to-dziala/{$img}.png"));
         }
     }

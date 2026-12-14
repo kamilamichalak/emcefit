@@ -125,6 +125,12 @@ const book = async (day, item) => {
                         </ul>
                     </section>
                 </template>
+
+                <p class="text-center text-sm">
+                    <Link :href="route('client.single-entry.index')" class="text-gray-500 underline hover:text-gray-700">
+                        Chcesz przyjść na dodatkowe zajęcia? Wejście jednorazowe ›
+                    </Link>
+                </p>
             </div>
         </div>
     </AuthenticatedLayout>

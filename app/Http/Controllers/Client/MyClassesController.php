@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Domain\Clients\Models\Client;
+use App\Domain\Memberships\Enums\MembershipMode;
 use App\Domain\Memberships\Models\Membership;
+use App\Domain\Reservations\Deductions;
 use App\Domain\Reservations\Enums\ReservationKind;
 use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Reservations\FreeSpots;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Concerns\ResolvesMonth;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,11 +28,12 @@ class MyClassesController extends Controller
     {
         $client = $request->user()->client;
         if ($client) {
-            app(\App\Domain\Reservations\Deductions::class)->convertExpired($client);
+            app(Deductions::class)->convertExpired($client);
         }
         $month = $this->targetMonth($request->query('month'));
 
         $membership = $client?->memberships()
+            ->regular()
             ->whereDate('start_date', $month->startOfMonth()->toDateString())
             ->with([
                 'membershipType:id,name,price',
@@ -42,6 +47,7 @@ class MyClassesController extends Controller
             ->first()
             // brak karnetu na ten miesiąc, ale starszy (np. listopadowy otwarty) jest jeszcze ważny
             ?? $client?->memberships()
+                ->regular()
                 ->whereDate('start_date', '<', $month->startOfMonth()->toDateString())
                 ->whereDate('end_date', '>=', $month->startOfMonth()->toDateString())
                 ->with([
@@ -49,41 +55,84 @@ class MyClassesController extends Controller
                     'classGroups.classType:id,name,color,icon',
                     'payments',
                     'reservations.classSchedule.classGroup.classType:id,name,color,icon',
-                'reservations.classSchedule.variant:id,name',
+                    'reservations.classSchedule.variant:id,name',
                     'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
                     'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
                 ])
                 ->latest('start_date')
+                ->first()
+            // bez karnetu, tylko wejścia jednorazowe kupione na ten miesiąc (14.12.2026)
+            ?? $client?->memberships()
+                ->whereHas('membershipType', fn ($q) => $q->where('mode', MembershipMode::SingleEntry))
+                ->whereDate('start_date', $month->startOfMonth()->toDateString())
+                ->with([
+                    'membershipType:id,name,price,mode',
+                    'classGroups.classType:id,name,color,icon',
+                    'payments',
+                    'reservations.classSchedule.classGroup.classType:id,name,color,icon',
+                    'reservations.classSchedule.variant:id,name',
+                    'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
+                    'reservations.makeupCredit.consumer.classSchedule.classGroup.classType',
+                ])
+                ->latest('id')
                 ->first();
 
         return Inertia::render('Client/MyClasses', [
             'month' => ['value' => $month->format('Y-m'), 'label' => $month->translatedFormat('F Y')],
             'monthOptions' => $this->monthOptions(),
-            'pendingDeduction' => $client ? (int) app(\App\Domain\Reservations\Deductions::class)->pendingTotal($client) : 0,
-            'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
-            'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
+            'pendingDeduction' => $client ? (int) app(Deductions::class)->pendingTotal($client) : 0,
+            'makeupAwaiting' => $client ? app(FreeSpots::class)->makeupAwaitingCount($client) : 0,
+            'makeupUntil' => $client ? app(FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client
                 ? $client->makeupCredits()->available()->count()
                 : 0,
             'openRemaining' => $client ? ($freeSpots->openEntitlement($client)['remaining'] ?? 0) : 0,
-            'membership' => $membership ? $this->presentMembership(
+            'membership' => $membership ? $this->withSingleEntries($client, $month, $this->presentMembership(
                 $membership,
                 $this->otherMonthReservations($client, $membership, $month),
                 $membership->start_date->lt($month->startOfMonth()) ? $month : null,
-            ) : null,
+            ), $membership) : null,
         ]);
     }
 
     /**
+     * Gdy w tym miesiącu są tylko wejścia jednorazowe (może kilka zakupów): nazwa, suma
+     * i status wpłaty liczone ze wszystkich zakupów, nie z jednego.
+     *
+     * @param  array<string, mixed>  $presented
      * @return array<string, mixed>
      */
+    private function withSingleEntries(Client $client, CarbonImmutable $month, array $presented, Membership $membership): array
+    {
+        if (! $membership->isSingleEntry()) {
+            return $presented;
+        }
+
+        $all = $client->memberships()
+            ->whereHas('membershipType', fn ($q) => $q->where('mode', MembershipMode::SingleEntry))
+            ->whereDate('start_date', $month->startOfMonth()->toDateString())
+            ->with('payments')
+            ->get();
+
+        $paid = $all->every(fn (Membership $m) => $m->isPaid());
+        $pending = ! $paid && $all->contains(fn (Membership $m) => $m->isPaid() || $m->hasPendingPayment());
+
+        return array_merge($presented, [
+            'type_name' => 'Wejścia jednorazowe',
+            'is_single' => true,
+            'price' => number_format((float) $all->sum('price_locked'), 2, '.', ''),
+            'payment_status' => $paid ? 'zaksiegowana' : ($pending ? 'oczekuje' : 'brak'),
+            'payment_status_label' => $paid ? 'Zaksięgowana' : ($pending ? 'Zaksięgowana częściowo' : 'Brak zarejestrowanej płatności — zapłać najpóźniej na zajęciach'),
+        ]);
+    }
+
     /**
      * Zajęcia w tym miesiącu zapisane z innego karnetu — np. wejście z listopadowego
      * karnetu otwartego, ważnego jeszcze w grudniu (zgłoszenie 7.12.2026).
      *
-     * @return \Illuminate\Support\Collection<int, Reservation>
+     * @return Collection<int, Reservation>
      */
-    private function otherMonthReservations(\App\Domain\Clients\Models\Client $client, Membership $membership, CarbonImmutable $month): \Illuminate\Support\Collection
+    private function otherMonthReservations(Client $client, Membership $membership, CarbonImmutable $month): Collection
     {
         return Reservation::query()
             ->where('client_id', $client->id)
@@ -91,6 +140,7 @@ class MyClassesController extends Controller
             ->whereHas('classSchedule', fn ($q) => $q->whereBetween('date', [$month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()]))
             ->with([
                 'membership.payments',
+                'membership.membershipType',
                 'classSchedule.classGroup.classType:id,name,color,icon',
                 'classSchedule.variant:id,name',
                 'consumedCredit.sourceReservation.classSchedule.classGroup.classType',
@@ -99,7 +149,7 @@ class MyClassesController extends Controller
             ->get();
     }
 
-    private function presentMembership(Membership $membership, ?\Illuminate\Support\Collection $extra = null, ?CarbonImmutable $inMonth = null): array
+    private function presentMembership(Membership $membership, ?Collection $extra = null, ?CarbonImmutable $inMonth = null): array
     {
         return [
             'type_name' => $membership->membershipType->name,
@@ -128,8 +178,9 @@ class MyClassesController extends Controller
                 ->when($inMonth !== null, fn ($rs) => $rs->filter(fn (Reservation $r) => $r->classSchedule->date->isSameMonth($inMonth)))
                 ->concat($extra ?? [])
                 ->sortBy(fn (Reservation $reservation) => $reservation->classSchedule->date->toDateString().$reservation->classSchedule->start_time)
-                ->map(function (Reservation $reservation): array {
+                ->map(function (Reservation $reservation) use ($membership): array {
                     $startsAt = $reservation->startsAt();
+                    $fromMembership = $reservation->membership_id === $membership->id ? $membership : $reservation->membership;
 
                     return [
                         'id' => $reservation->id,
@@ -144,6 +195,7 @@ class MyClassesController extends Controller
                         'status' => $reservation->status->value,
                         'status_label' => $reservation->status->label(),
                         'kind' => $reservation->kind->value,
+                        'single_entry' => (bool) $fromMembership?->isSingleEntry(),
                         'makeup_for' => $reservation->makeupSourceLabel(),
                         'release_note' => $reservation->releaseNote() ?? $reservation->cancelledNote(),
                         'deduction' => $reservation->deductionOffer(),

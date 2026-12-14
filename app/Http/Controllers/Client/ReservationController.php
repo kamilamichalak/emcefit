@@ -60,6 +60,7 @@ class ReservationController extends Controller
             $granted => 'Miejsce zwolnione. Masz odrobienie do wykorzystania '.PolishMonth::in($reservation->classSchedule->date).'.',
             $reservation->kind === ReservationKind::Makeup && ! $reservation->late_release => 'Miejsce zwolnione, odrobienie wróciło — możesz wybrać inny termin w „Wolnych miejscach”.',
             $reservation->kind === ReservationKind::Makeup => 'Miejsce zwolnione. Odrobienie przepadło — do startu zostało mniej niż godzina.',
+            $reservation->kind === ReservationKind::OpenEntry && ! $reservation->late_release && $reservation->membership?->isSingleEntry() => 'Miejsce zwolnione, wejście wróciło — inny termin do końca miesiąca wybierzesz w „Wolnych miejscach”.',
             $reservation->kind === ReservationKind::OpenEntry && ! $reservation->late_release => 'Miejsce zwolnione, wejście wróciło na Twój karnet.',
             $reservation->kind === ReservationKind::OpenEntry => 'Miejsce zwolnione. Wejście przepadło — do startu zostało mniej niż godzina.',
             default => 'Miejsce zwolnione. Bez prawa do odrobienia — do startu zostało mniej niż godzina.',

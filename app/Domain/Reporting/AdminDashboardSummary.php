@@ -6,6 +6,7 @@ use App\Domain\Clients\Enums\ClientStatus;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
+use App\Domain\Reservations\Deductions;
 use App\Domain\Reservations\Enums\ReservationStatus;
 use App\Domain\Reservations\Models\EnrollmentWindow;
 use App\Domain\Reservations\Models\MakeupCredit;
@@ -94,7 +95,7 @@ final class AdminDashboardSummary
         if ($enrollmentOpen) {
             $notEnrolled = Client::query()
                 ->where('status', ClientStatus::Active)
-                ->whereDoesntHave('memberships', fn ($q) => $q->whereDate('start_date', $upcoming->toDateString()))
+                ->whereDoesntHave('memberships', fn ($q) => $q->regular()->whereDate('start_date', $upcoming->toDateString()))
                 ->with('user:id,name')
                 ->get()
                 ->map(fn (Client $client): array => [
@@ -212,7 +213,7 @@ final class AdminDashboardSummary
             // bieżący miesiąc: „Zapisane, bez wpłaty” zostaje, dopóki są nieopłacone karnety
             'paymentsCurrent' => $currentUnpaid,
             // odliczenia bez zapisu przez 2 miesiące — Majka oddaje pieniądze
-            'refundsDue' => app(\App\Domain\Reservations\Deductions::class)->refundsDue()->map(fn (MakeupCredit $c): array => [
+            'refundsDue' => app(Deductions::class)->refundsDue()->map(fn (MakeupCredit $c): array => [
                 'id' => $c->id,
                 'client_id' => $c->client_id,
                 'client_name' => $c->client->user->name,

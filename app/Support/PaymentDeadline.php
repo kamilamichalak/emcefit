@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Domain\Memberships\Models\Membership;
+use App\Domain\Reservations\SingleEntries;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,6 +21,11 @@ final class PaymentDeadline
 
     public static function for(Membership $membership): CarbonImmutable
     {
+        // wejścia jednorazowe: najpóźniej na zajęciach (decyzja Kamili 14.12.2026)
+        if ($membership->isSingleEntry()) {
+            return SingleEntries::paymentDeadline($membership);
+        }
+
         return self::forMonth(CarbonImmutable::parse($membership->start_date));
     }
 

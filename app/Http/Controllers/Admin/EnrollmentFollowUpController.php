@@ -38,11 +38,12 @@ class EnrollmentFollowUpController extends Controller
         $month = CarbonImmutable::parse($request->validate(['month' => ['required', 'date_format:Y-m']])['month'].'-01');
         $name = $client->user->name;
 
-        if ($client->memberships()->whereDate('start_date', $month->toDateString())->exists()) {
+        if ($client->memberships()->regular()->whereDate('start_date', $month->toDateString())->exists()) {
             return back()->with('error', "{$name} ma już karnet na ten miesiąc.");
         }
 
         $previous = $client->memberships()
+            ->regular()
             ->whereDate('start_date', $month->subMonthNoOverflow()->toDateString())
             ->with(['membershipType', 'classGroups'])
             ->first();

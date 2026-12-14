@@ -687,6 +687,16 @@ const submit = () => {
                     </div>
                 </template>
 
+                <!-- Wejście jednorazowe: mały link na dole, także przy karnecie (dodatkowy trening) -->
+                <div v-if="!ctx.admin_mode" class="text-center">
+                    <Link
+                        :href="route('client.single-entry.index', { month: month.value })"
+                        class="text-sm text-gray-500 underline hover:text-gray-700"
+                    >
+                        Chcesz przyjść tylko raz albo na dodatkowy trening? Wejście jednorazowe ›
+                    </Link>
+                </div>
+
                 <!-- Telefon: cena i przycisk zawsze pod ręką, bez przewijania do podsumowania -->
                 <div
                     v-if="enrollmentOpen && !hasSubmission && count > 0"

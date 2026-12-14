@@ -4,11 +4,12 @@ namespace App\Domain\Reservations\Models;
 
 use App\Domain\Clients\Models\Client;
 use App\Domain\Memberships\Models\Membership;
+use App\Domain\Reservations\Deductions;
 use App\Domain\Reservations\Enums\ReservationKind;
-use App\Domain\Scheduling\Enums\ClassOccurrenceStatus;
-use App\Support\PolishMonth;
 use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Scheduling\Enums\ClassOccurrenceStatus;
 use App\Domain\Scheduling\Models\ClassSchedule;
+use App\Support\PolishMonth;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -127,7 +128,7 @@ class Reservation extends Model
         }
 
         if ($this->kind === ReservationKind::OpenEntry) {
-            return $this->late_release ? 'wejście przepadło (zwolnione za późno)' : 'wejście wróciło na karnet';
+            return $this->late_release ? 'wejście przepadło (zwolnione za późno)' : ($this->membership?->isSingleEntry() ? 'wejście wróciło — wybierz inny termin w „Wolnych miejscach”' : 'wejście wróciło na karnet');
         }
 
         $credit = $this->makeupCredit;
@@ -182,7 +183,7 @@ class Reservation extends Model
     {
         $credit = $this->kind === ReservationKind::Fixed ? $this->makeupCredit : null;
 
-        if ($credit === null || ! app(\App\Domain\Reservations\Deductions::class)->canConvert($credit)) {
+        if ($credit === null || ! app(Deductions::class)->canConvert($credit)) {
             return null;
         }
 

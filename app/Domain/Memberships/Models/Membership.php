@@ -3,12 +3,14 @@
 namespace App\Domain\Memberships\Models;
 
 use App\Domain\Clients\Models\Client;
+use App\Domain\Memberships\Enums\MembershipMode;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Reservations\Models\Reservation;
 use App\Domain\Scheduling\Models\ClassGroup;
 use App\Models\User;
 use Database\Factories\MembershipFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -96,6 +98,21 @@ class Membership extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    /**
+     * Karnety „na miesiąc” (stały, otwarty, bez limitu) — bez wejść jednorazowych.
+     * Wejścia jednorazowe kupowane przez klientkę mają start = 1. dzień miesiąca, ale nie są
+     * „zgłoszeniem na miesiąc”: nie blokują zapisu na karnet ani nie trzymają miejsc (14.12.2026).
+     */
+    public function scopeRegular(Builder $query): void
+    {
+        $query->whereHas('membershipType', fn ($q) => $q->where('mode', '!=', MembershipMode::SingleEntry));
+    }
+
+    public function isSingleEntry(): bool
+    {
+        return $this->membershipType?->mode === MembershipMode::SingleEntry;
     }
 
     /**
