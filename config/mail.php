@@ -110,6 +110,12 @@ return [
     |
     */
 
+    /*
+    | Poza produkcją (lokalnie, staging) KAŻDY mail idzie tylko na ten adres —
+    | w lokalnej bazie bywają prawdziwe adresy klientek. Patrz AppServiceProvider.
+    */
+    'non_production_to' => env('MAIL_NON_PRODUCTION_TO', 'test@przyklad.pl'),
+
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
