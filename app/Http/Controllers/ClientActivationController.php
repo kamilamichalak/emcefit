@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Clients\Actions\ActivateClientAccount;
+use App\Domain\Clients\Actions\SendClientInvitation;
 use App\Domain\Clients\Models\Client;
 use App\Http\Requests\ActivateAccountRequest;
 use Illuminate\Http\RedirectResponse;
@@ -20,11 +21,15 @@ class ClientActivationController extends Controller
             return $invalid;
         }
 
+        $placeholder = SendClientInvitation::isPlaceholderEmail($client->user->email);
+
         return Inertia::render('Auth/ActivateAccount', [
             'client' => [
                 'name' => $client->user->name,
-                'email' => $client->user->email,
+                // adresu zastępczego (np. @test.pl) nie pokazujemy — klientka wpisuje swój
+                'email' => $placeholder ? null : $client->user->email,
             ],
+            'needsEmail' => $placeholder,
             'regulaminHtml' => $this->regulaminHtml(),
             'submitUrl' => $request->fullUrl(),
         ]);
@@ -36,7 +41,7 @@ class ClientActivationController extends Controller
             return $invalid;
         }
 
-        $client = $activateClientAccount->handle($client, $request->password());
+        $client = $activateClientAccount->handle($client, $request->password(), $request->newEmail());
 
         Auth::login($client->user);
         $request->session()->regenerate();

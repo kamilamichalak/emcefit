@@ -34,8 +34,10 @@ class ClientActivationTest extends TestCase
 
         // odwzorowuje produkcje — CreateClient nadaje userowi role 'client'
         $client->user->assignRole('client');
+        // fabryka daje adresy @example.* — to domeny zastępcze; tu chcemy prawdziwy adres
+        $client->user->update(['email' => 'klientka'.$client->id.'@poczta.pl']);
 
-        return $client;
+        return $client->fresh('user');
     }
 
     private function signedShowUrl(Client $client, ?\DateTimeInterface $expires = null): string
@@ -111,6 +113,97 @@ class ClientActivationTest extends TestCase
         // klient sam sie aktywowal — status = aktywny
         $this->assertSame(ClientStatus::Active, $client->status);
         $this->assertAuthenticatedAs($client->user);
+    }
+
+    private function placeholderClient(): Client
+    {
+        $client = $this->client();
+        $client->user->update(['email' => 'beata.testowa@test.pl']);
+
+        return $client->fresh('user');
+    }
+
+    private function activationData(array $extra = []): array
+    {
+        return array_merge([
+            'password' => 'noweHaslo123',
+            'password_confirmation' => 'noweHaslo123',
+            'terms_accepted' => true,
+            'health_declaration' => true,
+        ], $extra);
+    }
+
+    public function test_placeholder_account_page_hides_placeholder_and_asks_for_email(): void
+    {
+        $client = $this->placeholderClient();
+
+        $this->get($this->signedShowUrl($client))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Auth/ActivateAccount')
+                ->where('client.email', null)
+                ->where('needsEmail', true));
+    }
+
+    public function test_real_email_account_does_not_ask_for_email(): void
+    {
+        $client = $this->client();
+
+        $this->get($this->signedShowUrl($client))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('needsEmail', false));
+    }
+
+    public function test_placeholder_account_requires_email_on_activation(): void
+    {
+        $client = $this->placeholderClient();
+
+        $this->post($this->signedShowUrl($client), $this->activationData())
+            ->assertSessionHasErrors('email');
+
+        $this->assertNull($client->fresh()->invitation_used_at);
+    }
+
+    public function test_placeholder_account_rejects_another_placeholder_email(): void
+    {
+        $client = $this->placeholderClient();
+
+        $this->post($this->signedShowUrl($client), $this->activationData(['email' => 'inna@test.pl']))
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_placeholder_account_rejects_email_of_another_account(): void
+    {
+        $client = $this->placeholderClient();
+        User::factory()->create(['email' => 'zajety@gmail.com']);
+
+        $this->post($this->signedShowUrl($client), $this->activationData(['email' => 'zajety@gmail.com']))
+            ->assertSessionHasErrors('email');
+
+        $this->assertSame('beata.testowa@test.pl', $client->user->fresh()->email);
+    }
+
+    public function test_placeholder_account_activation_saves_real_email(): void
+    {
+        $client = $this->placeholderClient();
+
+        $this->post($this->signedShowUrl($client), $this->activationData(['email' => '  Beata.Prawdziwa@Gmail.com ']))
+            ->assertRedirect(route('client.dashboard'));
+
+        $client->refresh();
+        $this->assertSame('beata.prawdziwa@gmail.com', $client->user->email);
+        $this->assertNotNull($client->invitation_used_at);
+        $this->assertAuthenticatedAs($client->user);
+    }
+
+    public function test_real_email_account_ignores_email_field(): void
+    {
+        $client = $this->client();
+        $original = $client->user->email;
+
+        $this->post($this->signedShowUrl($client), $this->activationData(['email' => 'cos.innego@gmail.com']))
+            ->assertRedirect(route('client.dashboard'));
+
+        $this->assertSame($original, $client->user->fresh()->email);
     }
 
     public function test_both_consents_are_required(): void

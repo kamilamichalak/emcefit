@@ -9,11 +9,13 @@ import { ref } from 'vue';
 
 const props = defineProps({
     client: { type: Object, required: true },
+    needsEmail: { type: Boolean, default: false },
     regulaminHtml: { type: String, required: true },
     submitUrl: { type: String, required: true },
 });
 
 const form = useForm({
+    email: '',
     password: '',
     password_confirmation: '',
     terms_accepted: false,
@@ -22,7 +24,16 @@ const form = useForm({
 
 const showPassword = ref(false);
 
-const submit = () => form.post(props.submitUrl);
+const submit = () =>
+    form
+        .transform((data) => {
+            if (!props.needsEmail) {
+                const { email, ...rest } = data;
+                return rest;
+            }
+            return data;
+        })
+        .post(props.submitUrl);
 </script>
 
 <template>
@@ -34,11 +45,15 @@ const submit = () => form.post(props.submitUrl);
                 <ApplicationLogo class="text-4xl text-gray-700" />
                 <h1 class="mt-4 text-xl font-semibold text-gray-800">Aktywacja konta</h1>
                 <p class="mt-1 text-sm text-gray-600">
-                    {{ client.name }} · {{ client.email }}
+                    {{ client.name }}<template v-if="client.email"> · {{ client.email }}</template>
                 </p>
-                <p class="mt-3 max-w-md text-center text-sm text-gray-700">
+                <p v-if="needsEmail" class="mt-3 max-w-md text-center text-sm text-gray-700">
+                    Ostatni krok: zaznacz dwa pola pod regulaminem, wpisz swój adres e-mail i ustaw
+                    hasło. Potem logujesz się tym adresem i tym hasłem.
+                </p>
+                <p v-else class="mt-3 max-w-md text-center text-sm text-gray-700">
                     Ostatni krok: zaznacz dwa pola pod regulaminem i ustaw hasło. Potem logujesz się
-                    swoim adresem e-mail i tym hasłem.
+                    adresem <strong>{{ client.email }}</strong> i tym hasłem.
                 </p>
             </div>
 
@@ -81,6 +96,24 @@ const submit = () => form.post(props.submitUrl);
                         </span>
                     </label>
                     <InputError :message="form.errors.health_declaration" />
+                </div>
+
+                <div v-if="needsEmail" class="border-t border-gray-100 pt-4">
+                    <InputLabel for="email" value="Twój adres e-mail" />
+                    <TextInput
+                        id="email"
+                        v-model="form.email"
+                        type="email"
+                        class="mt-1 block w-full"
+                        autocomplete="email"
+                        inputmode="email"
+                        required
+                    />
+                    <p class="mt-1 text-xs text-gray-500">
+                        Tym adresem będziesz się logować. Na niego przyjdzie też link, gdy zapomnisz
+                        hasła.
+                    </p>
+                    <InputError class="mt-1" :message="form.errors.email" />
                 </div>
 
                 <div class="grid gap-6 border-t border-gray-100 pt-4 sm:grid-cols-2">

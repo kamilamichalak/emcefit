@@ -14,11 +14,15 @@ final class ActivateClientAccount
      * (klient sam sie aktywowal — to jedyne miejsce poza recznym przelacznikiem
      * admina, ktore rusza status).
      */
-    public function handle(Client $client, string $password): Client
+    public function handle(Client $client, string $password, ?string $email = null): Client
     {
-        return DB::transaction(function () use ($client, $password): Client {
-            // plain — cast 'hashed' na modelu User zahaszuje przy zapisie
-            $client->user->update(['password' => $password]);
+        return DB::transaction(function () use ($client, $password, $email): Client {
+            // plain — cast 'hashed' na modelu User zahaszuje przy zapisie;
+            // $email — prawdziwy adres zamiast zastępczego z importu (podany przy aktywacji)
+            $client->user->update(array_filter([
+                'password' => $password,
+                'email' => $email,
+            ], fn ($v) => $v !== null));
 
             $now = now();
             $client->update([
