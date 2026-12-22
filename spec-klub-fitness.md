@@ -1548,7 +1548,7 @@ Ustalone z Kamilą:
 - Ekran zapisów: terminy „nie będę” schowane, dni bez zajęć ukryte, pasek ceny i „Zgłoś” na dole telefonu.
 - Instrukcja `/jak-to-dziala` (zrzuty w `public/images/jak-to-dziala`, bez prawdziwych danych), link w zaproszeniu, na logowaniu, w panelu i w Pomocy.
 
-## 27. Komunikaty od studia na stronie Start (propozycja 22.12.2026 — NIE WDROŻONE)
+## 27. Komunikaty od studia na stronie Start (wdrożone 22.12.2026)
 
 Prośba Mai: zamiast postów na FB przy nagłych odwołaniach — krótki komunikat widoczny po zalogowaniu.
 

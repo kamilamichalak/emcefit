@@ -124,6 +124,13 @@ const clientTabs = [
                                 >
                                     Harmonogram
                                 </NavLink>
+                                <NavLink
+                                    v-if="isAdmin"
+                                    :href="route('admin.announcements.index')"
+                                    :active="route().current('admin.announcements.*')"
+                                >
+                                    Komunikaty
+                                </NavLink>
                             </div>
                         </div>
 
@@ -307,6 +314,13 @@ const clientTabs = [
                             :active="route().current('admin.schedule.*')"
                         >
                             Harmonogram
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="isAdmin"
+                            :href="route('admin.announcements.index')"
+                            :active="route().current('admin.announcements.*')"
+                        >
+                            Komunikaty
                         </ResponsiveNavLink>
                     </div>
 

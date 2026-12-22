@@ -18,7 +18,7 @@ const steps = [
     },
     {
         title: 'Twój panel',
-        text: 'Na początku widzisz najbliższe zajęcia. Przy każdych zajęciach jest przycisk „Zwalniam”. Na dole ekranu masz menu: Start, Zapisy, Moje zajęcia, Pomoc i Profil. W Profilu sprawdzisz swój karnet i wybierzesz, jakie maile chcesz dostawać.',
+        text: 'Na początku widzisz najbliższe zajęcia. Gdy studio ma dla Was ważną informację (np. odwołane zajęcia), na górze pojawi się „Wiadomość od studia” — po przeczytaniu zamknij ją krzyżykiem. Przy każdych zajęciach jest przycisk „Zwalniam”. Na dole ekranu masz menu: Start, Zapisy, Moje zajęcia, Pomoc i Profil. W Profilu sprawdzisz swój karnet i wybierzesz, jakie maile chcesz dostawać.',
         img: '3-panel.png',
     },
     {
@@ -38,7 +38,7 @@ const steps = [
     },
     {
         title: 'Odrabianie',
-        text: 'Kliknij „Odrób zajęcia” i wybierz dowolne zajęcia z wolnym miejscem. Gdy studio odwoła Twoje zajęcia, odrobienie dostaniesz automatycznie (od stycznia 2027 jest ważne do 30 dni po odwołanych zajęciach, a w kolejnym miesiącu — jeśli masz na niego karnet). Jeśli przez odwołanie (nie z powodu święta) zostanie Ci mniej niż 4 pełne tygodnie zajęć, zamiast odrobienia możesz wybrać odliczenie — odejmiemy je od ceny karnetu przy najbliższym zapisie; nieodrobione w terminie zamienia się w odliczenie samo. Zmiana planów? Zwolnij zajęcia odrabiane co najmniej godzinę przed — odrobienie wróci i wybierzesz inny termin, póki jest ważne.',
+        text: 'Kliknij „Odrób zajęcia” i wybierz dowolne zajęcia z wolnym miejscem. Gdy studio odwoła Twoje zajęcia, odrobienie dostaniesz automatycznie (od grudnia 2026 jest ważne do 30 dni po odwołanych zajęciach, a w kolejnym miesiącu — jeśli masz na niego karnet). Jeśli przez odwołanie (nie z powodu święta) zostanie Ci mniej niż 4 pełne tygodnie zajęć, zamiast odrobienia możesz wybrać odliczenie — odejmiemy je od ceny karnetu przy najbliższym zapisie; nieodrobione w terminie zamienia się w odliczenie samo. Zmiana planów? Zwolnij zajęcia odrabiane co najmniej godzinę przed — odrobienie wróci i wybierzesz inny termin, póki jest ważne.',
         img: '7-wolne-miejsca.png',
     },
     {

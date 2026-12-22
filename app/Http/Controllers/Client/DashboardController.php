@@ -77,6 +77,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Client/Dashboard', [
             'firstName' => Str::before($request->user()->name, ' '),
+            'announcement' => self::announcementFor($request->user()),
             'upcoming' => $upcoming,
             'next' => [
                 'value' => $nextMonth->format('Y-m'),
@@ -109,5 +110,17 @@ class DashboardController extends Controller
             'amount_due' => $membership->amountDue(),
             'deadline' => $membership->amountDue() > 0 ? PaymentDeadline::label($membership) : null,
         ];
+    }
+
+    /** Aktualny komunikat od studia, o ile klientka go nie zamknęła (spec §27). */
+    public static function announcementFor(\App\Models\User $user): ?array
+    {
+        $announcement = \App\Domain\Club\Models\Announcement::current();
+
+        if (! $announcement || $announcement->dismissedBy()->whereKey($user->id)->exists()) {
+            return null;
+        }
+
+        return $announcement->present();
     }
 }

@@ -13,6 +13,8 @@ use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Client\AnnouncementDismissalController;
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Client\DeductionController;
 use App\Http\Controllers\Client\EnrollmentController as ClientEnrollmentController;
 use App\Http\Controllers\Client\FreeSpotController as ClientFreeSpotController;
@@ -83,6 +85,7 @@ Route::middleware(['auth', 'role:client'])
     ->name('client.')
     ->group(function () {
         Route::get('/', [ClientDashboardController::class, 'index'])->name('dashboard');
+        Route::post('komunikat/{announcement}/zamknij', [AnnouncementDismissalController::class, 'store'])->middleware('throttle:30,1')->name('announcements.dismiss');
         Route::get('moje-zajecia', [ClientMyClassesController::class, 'index'])->name('classes.index');
         Route::patch('reservations/{reservation}/cancel', [ClientReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::get('wolne-miejsca', [ClientFreeSpotController::class, 'index'])->name('free-spots.index');
@@ -107,6 +110,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('clients/{client}/enrollment/repeat', [EnrollmentFollowUpController::class, 'repeat'])->name('clients.enrollment.repeat');
         Route::post('memberships/{membership}/settle', [EnrollmentFollowUpController::class, 'settle'])->name('memberships.settle');
         Route::post('odliczenia/{credit}/zwrot', [RefundController::class, 'store'])->name('deductions.refund');
+
+        // Komunikaty od studia na stronie Start klientek (spec §27)
+        Route::get('komunikaty', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('komunikaty', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::patch('komunikaty/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::patch('komunikaty/{announcement}/zakoncz', [AnnouncementController::class, 'end'])->name('announcements.end');
 
         // Klienci
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');

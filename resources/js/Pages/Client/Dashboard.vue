@@ -6,10 +6,12 @@ import PendingDeductionNote from '@/Components/Deductions/PendingDeductionNote.v
 import PendingPaymentHint from '@/Components/Makeup/PendingPaymentHint.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import AnnouncementCard from '@/Components/Announcements/AnnouncementCard.vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { useReleaseReservation } from '@/Utils/releaseReservation';
 
-defineProps({
+const props = defineProps({
+    announcement: { type: Object, default: null },
     firstName: { type: String, default: '' },
     upcoming: { type: Array, default: () => [] },
     next: { type: Object, required: true },
@@ -19,6 +21,9 @@ defineProps({
     pendingDeduction: { type: Number, default: 0 },
     openRemaining: { type: Number, default: 0 },
 });
+
+const dismissAnnouncement = () =>
+    router.post(route('client.announcements.dismiss', props.announcement.id), {}, { preserveScroll: true });
 
 const { isLateMakeup, releaseButtonClass, releaseLabel, cancelReservation, leaveWaitlist } = useReleaseReservation();
 
@@ -51,6 +56,9 @@ const statusBadge = {
                 >
                     {{ $page.props.flash?.error || $page.props.errors?.reservation }}
                 </div>
+
+                <!-- Komunikat od studia (spec §27) -->
+                <AnnouncementCard v-if="announcement" :announcement="announcement" @dismiss="dismissAnnouncement" />
 
                 <!-- Zapisy na kolejny miesiąc — najważniejsza akcja, gdy są otwarte -->
                 <Link
