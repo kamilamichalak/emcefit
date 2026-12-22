@@ -687,13 +687,14 @@ const submit = () => {
                     </div>
                 </template>
 
-                <!-- Wejście jednorazowe: mały link na dole, także przy karnecie (dodatkowy trening) -->
-                <div v-if="!ctx.admin_mode" class="text-center">
+                <!-- Wejście jednorazowe / dodatkowy trening: wyraźny przycisk (Maja 21.12: klientki nie znajdowały linku) -->
+                <div v-if="!ctx.admin_mode">
                     <Link
                         :href="route('client.single-entry.index', { month: month.value })"
-                        class="text-sm text-gray-500 underline hover:text-gray-700"
+                        class="block w-full rounded-lg border-2 border-indigo-600 bg-white px-4 py-3 text-center text-indigo-700 shadow-sm hover:bg-indigo-50"
                     >
-                        Chcesz przyjść tylko raz albo na dodatkowy trening? Wejście jednorazowe ›
+                        <span class="block text-base font-semibold">Dodatkowy trening / wejście jednorazowe ›</span>
+                        <span class="mt-0.5 block text-xs text-gray-500">20 zł przy karnecie, 40 zł bez karnetu</span>
                     </Link>
                 </div>
 

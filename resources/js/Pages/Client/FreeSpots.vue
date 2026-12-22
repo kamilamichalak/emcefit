@@ -126,11 +126,10 @@ const book = async (day, item) => {
                     </section>
                 </template>
 
-                <p class="text-center text-sm">
-                    <Link :href="route('client.single-entry.index')" class="text-gray-500 underline hover:text-gray-700">
-                        Chcesz przyjść na dodatkowe zajęcia? Wejście jednorazowe ›
-                    </Link>
-                </p>
+                <Link :href="route('client.single-entry.index')" class="block w-full rounded-lg border-2 border-indigo-600 bg-white px-4 py-3 text-center text-indigo-700 shadow-sm hover:bg-indigo-50">
+                    <span class="block text-base font-semibold">Dodatkowy trening / wejście jednorazowe ›</span>
+                        <span class="mt-0.5 block text-xs text-gray-500">20 zł przy karnecie, 40 zł bez karnetu</span>
+                </Link>
             </div>
         </div>
     </AuthenticatedLayout>
