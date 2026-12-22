@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\URL;
 final class SendClientInvitation
 {
     /** Domeny zastępczych adresów z importu — na nie nie wysyłamy. */
-    private const PLACEHOLDER_DOMAINS = ['test.pl', 'example.com', 'example.org', 'example.net', 'emcefit.test'];
+    public const PLACEHOLDER_DOMAINS = ['test.pl', 'example.com', 'example.org', 'example.net', 'emcefit.test'];
 
     /**
      * Wysyła klientce mail z jednorazowym linkiem aktywacyjnym (ważnym Client::ACTIVATION_LINK_DAYS dni)

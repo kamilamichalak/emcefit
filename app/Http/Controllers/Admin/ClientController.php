@@ -70,7 +70,10 @@ class ClientController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('Admin/Clients/Create');
+        return Inertia::render('Admin/Clients/Create', [
+            // adresy zastępcze (klientki bez maila) — dla nich nie pytamy o zaproszenie
+            'placeholderDomains' => SendClientInvitation::PLACEHOLDER_DOMAINS,
+        ]);
     }
 
     public function show(Client $client): Response
@@ -255,6 +258,8 @@ class ClientController extends Controller
                 'configured' => $client->isActivated(),
                 'configured_at' => $client->invitation_used_at?->toDateTimeString(),
                 'invitation_sent_at' => $client->invitation_sent_at?->format('Y-m-d H:i'),
+                // prawdziwy adres — można wysłać zaproszenie (przypomnienie w karcie, gdy jeszcze nie poszło)
+                'can_invite' => ! SendClientInvitation::isPlaceholderEmail($client->user->email),
                 'activation_link' => $client->isActivated()
                     ? null
                     : URL::temporarySignedRoute('client.activate.show', now()->addDays(Client::ACTIVATION_LINK_DAYS), ['client' => $client->id]),
@@ -311,12 +316,25 @@ class ClientController extends Controller
         ]);
     }
 
-    public function store(StoreClientRequest $request, CreateClient $createClient): RedirectResponse
+    public function store(StoreClientRequest $request, CreateClient $createClient, SendClientInvitation $sendClientInvitation): RedirectResponse
     {
         $client = $createClient->handle($request->toData());
+        $show = redirect()->route('admin.clients.show', $client);
 
-        return redirect()->route('admin.clients.show', $client)
-            ->with('success', 'Klient został dodany. Wygeneruj link aktywacyjny, aby dać mu dostęp.');
+        // Majka 22.12: przy dodawaniu od razu pytamy o zaproszenie (bez niego klientka się nie zaloguje)
+        if (! $request->boolean('send_invitation') || SendClientInvitation::isPlaceholderEmail($client->user->email)) {
+            return $show->with('success', 'Klientka dodana. Zaproszenia nie wysłano — możesz je wysłać przyciskiem „Wyślij zaproszenie” poniżej.');
+        }
+
+        try {
+            $sendClientInvitation->handle($client);
+        } catch (Throwable $e) {
+            Log::error('Nie udało się wysłać zaproszenia', ['client_id' => $client->id, 'error' => $e->getMessage()]);
+
+            return $show->with('error', 'Klientka dodana, ale nie udało się wysłać zaproszenia. Spróbuj przyciskiem „Wyślij zaproszenie mailem” albo przekaż link aktywacyjny ręcznie.');
+        }
+
+        return $show->with('success', "Klientka dodana. Zaproszenie wysłane na adres {$client->user->email}.");
     }
 
     public function edit(Client $client): Response

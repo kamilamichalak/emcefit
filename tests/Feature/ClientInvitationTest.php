@@ -133,4 +133,44 @@ class ClientInvitationTest extends TestCase
         $this->get($link)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Auth/ActivationInvalid')->where('reason', 'expired'));
     }
+
+    public function test_admin_adds_client_and_sends_invitation_right_away(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.clients.store'), ['name' => 'Ola Nowa', 'email' => 'Ola.Nowa@WP.pl', 'send_invitation' => true])
+            ->assertSessionHas('success', fn ($m) => str_contains($m, 'Zaproszenie wysłane na adres ola.nowa@wp.pl'));
+
+        $client = User::where('email', 'ola.nowa@wp.pl')->sole()->client;
+        $this->assertNotNull($client->invitation_sent_at);
+        Mail::assertSent(ClientInvitationMail::class, 1);
+    }
+
+    public function test_admin_adds_client_without_invitation_and_card_reminds_about_it(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.clients.store'), ['name' => 'Ola Nowa', 'email' => 'ola.nowa@wp.pl', 'send_invitation' => false])
+            ->assertSessionHas('success', fn ($m) => str_contains($m, 'Zaproszenia nie wysłano'));
+        Mail::assertNothingSent();
+
+        $client = User::where('email', 'ola.nowa@wp.pl')->sole()->client;
+        $this->actingAs($this->admin)->get(route('admin.clients.show', $client))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('login.can_invite', true)
+                ->where('login.invitation_sent_at', null));
+    }
+
+    public function test_placeholder_email_never_gets_invitation_on_create(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.clients.store'), ['name' => 'Bez Maila', 'email' => 'bez.maila@test.pl', 'send_invitation' => true])
+            ->assertSessionHas('success');
+        Mail::assertNothingSent();
+
+        $client = User::where('email', 'bez.maila@test.pl')->sole()->client;
+        $this->assertNull($client->invitation_sent_at);
+        $this->actingAs($this->admin)->get(route('admin.clients.show', $client))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('login.can_invite', false));
+        $this->actingAs($this->admin)->get(route('admin.clients.create'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('placeholderDomains', fn ($d) => collect($d)->contains('test.pl')));
+    }
 }

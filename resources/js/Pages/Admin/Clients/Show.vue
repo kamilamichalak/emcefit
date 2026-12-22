@@ -243,6 +243,22 @@ const book = async () => {
                     </div>
                 </div>
 
+                <!-- Przypomnienie: prawdziwy e-mail, a zaproszenie jeszcze nie poszło (Majka 22.12) -->
+                <div
+                    v-if="!login.configured && !login.invitation_sent_at && login.can_invite"
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+                >
+                    <span>Ta klientka nie dostała jeszcze zaproszenia — bez niego nie zaloguje się i nie zapisze sama.</span>
+                    <button
+                        type="button"
+                        :disabled="sendingInvitation"
+                        class="rounded-md bg-amber-600 px-4 py-2 font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+                        @click="sendInvitation"
+                    >
+                        Wyślij zaproszenie
+                    </button>
+                </div>
+
                 <!-- Logowanie klienta — informacja, nie status -->
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-6 text-sm shadow-sm">
                     <div>

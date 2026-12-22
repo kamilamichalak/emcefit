@@ -23,6 +23,7 @@ class StoreClientRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'phone' => ['nullable', 'string', 'max:30'],
             'birth_date' => ['nullable', 'date', 'before:today'],
+            'send_invitation' => ['sometimes', 'boolean'],
         ];
     }
 
