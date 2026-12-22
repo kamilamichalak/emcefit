@@ -1,4 +1,5 @@
 <script setup>
+import GiftOffers from '@/Components/Gifts/GiftOffers.vue';
 import MakeupRulesHint from '@/Components/Makeup/MakeupRulesHint.vue';
 import MakeupAwaitingNote from '@/Components/Makeup/MakeupAwaitingNote.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -8,6 +9,7 @@ import { confirmDialog } from '@/Utils/dialog';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
+    gifts: { type: Array, default: () => [] },
     makeupCredits: { type: Number, default: 0 },
     makeupUntil: { type: String, default: null },
     makeupAwaiting: { type: Number, default: 0 },
@@ -62,6 +64,9 @@ const book = async (day, item) => {
                 <div v-if="$page.props.flash?.error" class="rounded-md bg-red-50 p-4 text-sm text-red-800">
                     {{ $page.props.flash.error }}
                 </div>
+
+                <!-- Wejścia prezentowe (spec §28) -->
+                <GiftOffers :gifts="gifts" />
 
                 <!-- Co przysługuje -->
                 <section class="rounded-lg bg-white p-5 text-sm shadow-sm">

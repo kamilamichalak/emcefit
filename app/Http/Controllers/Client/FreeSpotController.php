@@ -27,6 +27,7 @@ class FreeSpotController extends Controller
         $opens = $client ? $freeSpots->openEntitlements($client) : collect();
 
         return Inertia::render('Client/FreeSpots', [
+            'gifts' => GiftEntryController::present($client),
             'makeupAwaiting' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupAwaitingCount($client) : 0,
             'makeupUntil' => $client ? app(\App\Domain\Reservations\FreeSpots::class)->makeupUntil($client) : null,
             'makeupCredits' => $client ? $freeSpots->makeupCreditsCount($client) : 0,

@@ -40,6 +40,10 @@ export function useReleaseReservation() {
                 : 'UWAGA: do zajęć ODRABIANYCH' + (res.makeup_for ? ` (za ${res.makeup_for})` : '') + ' została mniej niż godzina.\n\n' +
                   'Jeśli teraz zwolnisz miejsce, odrobienie przepadnie i nie odrobisz już tamtych zajęć.\n\n' +
                   'Na pewno zwolnić?';
+        } else if (res.gift) {
+            question = inGrace
+                ? 'Zwolnić miejsce? Prezent wróci do puli i będzie mogła go wziąć inna osoba (a Ty inny prezent w tym miesiącu, jeśli jakiś będzie).'
+                : 'Do zajęć została mniej niż godzina — po zwolnieniu prezent przepada. Zwolnić mimo to?';
         } else if (res.kind === 'otwarty') {
             question = inGrace
                 ? 'Zwolnić miejsce? Wejście wróci na Twój karnet.'

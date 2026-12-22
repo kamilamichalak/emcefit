@@ -44,6 +44,8 @@ class ScheduleController extends Controller
                 'classGroup.trainer.user:id,name',
                 'variant:id,name',
                 'reservations.client.user:id,name',
+                'reservations.membership:id,gift_offer_id',
+                'giftOffer',
                 'reservations.consumedCredit.sourceReservation.classSchedule.classGroup.classType',
             ])
             ->orderBy('date')
@@ -77,6 +79,11 @@ class ScheduleController extends Controller
                     'reservations' => $reservations,
                     'confirmed_count' => $reservations->where('status', ReservationStatus::Confirmed->value)->count(),
                     'waitlist_count' => $reservations->where('status', ReservationStatus::Waitlist->value)->count(),
+                    // wejścia prezentowe (spec §28): ile Majka dała i ile wzięto
+                    'gift_total' => $occurrence->giftOffer?->total ?? 0,
+                    'gift_taken' => $occurrence->giftOffer ? app(\App\Domain\Reservations\GiftEntries::class)->taken($occurrence->giftOffer) : 0,
+                    'free_seats' => app(\App\Domain\Reservations\FreeSpots::class)->freeSeats($occurrence),
+                    'starts_in_future' => $occurrence->startsAtMoment()->isFuture(),
                 ];
             });
 
@@ -136,9 +143,11 @@ class ScheduleController extends Controller
                 'client_name' => $reservation->client->user->name,
                 'status' => $reservation->status->value,
                 'status_label' => $reservation->status->label(),
-                'kind_label' => $reservation->makeupSourceLabel()
-                    ? 'odrabia za: '.$reservation->makeupSourceLabel()
-                    : $reservation->kind->label(),
+                'kind_label' => $reservation->membership?->gift_offer_id
+                    ? '🎁 prezent'
+                    : ($reservation->makeupSourceLabel()
+                        ? 'odrabia za: '.$reservation->makeupSourceLabel()
+                        : $reservation->kind->label()),
                 'reported_at' => $reservation->reported_at?->toDateString(),
                 'confirmed_at' => $reservation->confirmed_at?->toDateString(),
             ])
@@ -224,5 +233,23 @@ class ScheduleController extends Controller
             'sent_count' => $window?->notified_count,
             'recipients' => $window?->notified_at ? 0 : app(NotifyEnrollmentOpened::class)->recipients()->count(),
         ];
+    }
+
+    /** Majka ustawia liczbę wejść prezentowych na zajęciach (spec §28). */
+    public function setGifts(Request $request, ClassSchedule $occurrence, \App\Domain\Reservations\GiftEntries $gifts): RedirectResponse
+    {
+        $total = (int) $request->validate(['total' => ['required', 'integer', 'min:0', 'max:50']], [
+            'total.*' => 'Wpisz liczbę od 0 do 50.',
+        ])['total'];
+
+        try {
+            $offer = $gifts->setOffer($occurrence, $total);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $offer
+            ? "🎁 Wejścia prezentowe: {$offer->total}. Klientki z opłaconym karnetem zobaczą je na stronie Start."
+            : 'Wejścia prezentowe wyłączone.');
     }
 }

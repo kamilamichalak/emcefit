@@ -67,6 +67,7 @@ class DashboardController extends Controller
                 'makeup_for' => $r->makeupSourceLabel(),
                 'starts_at' => $r->startsAt()->toIso8601String(),
                 'kind' => $r->kind->value,
+                'gift' => (bool) $r->membership?->isGift(),
                 'class_cancelled' => $r->isClassCancelled(),
                 'cancelled_note' => $r->cancelledNote(),
                 'deduction' => $r->deductionOffer(),
@@ -78,6 +79,7 @@ class DashboardController extends Controller
         return Inertia::render('Client/Dashboard', [
             'firstName' => Str::before($request->user()->name, ' '),
             'announcement' => self::announcementFor($request->user()),
+            'gifts' => \App\Http\Controllers\Client\GiftEntryController::present($client),
             'upcoming' => $upcoming,
             'next' => [
                 'value' => $nextMonth->format('Y-m'),

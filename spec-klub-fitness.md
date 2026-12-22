@@ -1561,3 +1561,14 @@ Prośba Mai: zamiast postów na FB przy nagłych odwołaniach — krótki komuni
   - Przyciski: „Zapisz poprawkę” (nie pokazuje się ponownie tym, które zamknęły), „Opublikuj jako nowy” (zobaczą wszystkie, poprzedni trafia do historii), „Zakończ” (znika u wszystkich, zostaje w historii).
   - „Historia”: wszystkie komunikaty (data publikacji, tło, treść, okres widoczności, stan), „Otwórz” i „Użyj ponownie” (wkleja do nowego komunikatu).
 - **Wygląd:** zamiast wgrywania obrazków — kilka gotowych teł do wyboru (np. zwykłe, ważne/odwołanie, dobra wiadomość, świąteczne, elegancko), dobranych tak, żeby tekst był zawsze czytelny na telefonie. Obrazki — ewentualnie później (wymagałyby trwałego miejsca na pliki; aplikacja na Railway nie ma dysku).
+
+## 28. Wejścia prezentowe (wdrożone 22.12.2026)
+
+Prośba Mai 21.12: kilka darmowych wejść na wybrane zajęcia, z licznikiem. Ustalenia z Kamilą 22.12:
+
+- **Majka** w harmonogramie (szczegóły dnia) klika „🎁 Prezenty” przy zajęciach i wpisuje liczbę (0 = wyłącz). Nie więcej niż wolnych miejsc; nie mniej niż już wzięto. Przy zajęciach widzi „🎁 wzięte/dane”, a na liście zapisanych dopisek „🎁 prezent”.
+- **Kto może wziąć:** tylko klientka z **opłaconym** karnetem (stały, otwarty, bez limitu) na miesiąc tych zajęć; **najwyżej 1 prezent w miesiącu**. Nie na zajęcia, na które już jest zapisana. Kto nie może wziąć — nie widzi karty.
+- **Klientka** widzi kartę „🎁 Prezent od studia” na Start i w „Wolnych miejscach” (zajęcia, „zostały N wejścia”, przycisk „Biorę”). Do rozpoczęcia zajęć; dostępne = min(pozostałe prezenty, wolne miejsca).
+- **Zwolnienie:** ≥ 1 h przed — prezent wraca do puli (klientka może wziąć inny w tym miesiącu); później — przepada. Prezent nie daje „wolnego wejścia” na inne zajęcia.
+- **Rozliczenie:** karnet „wejście jednorazowe” (typ dodatkowego treningu) za 0 zł z notatką „Wejście prezentowe 🎁” i automatycznie zaksięgowaną wpłatą 0 zł — nic nie wisi do zapłaty.
+- **Bez automatycznych powiadomień** — jeśli Majka chce dać znać, publikuje komunikat (§27).

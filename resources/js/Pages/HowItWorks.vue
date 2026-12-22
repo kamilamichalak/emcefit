@@ -43,7 +43,7 @@ const steps = [
     },
     {
         title: 'Wejście jednorazowe',
-        text: 'Chcesz przyjść tylko raz albo na dodatkowy trening? Na dole strony zapisów albo „Wolnych miejsc” kliknij przycisk „Dodatkowy trening / wejście jednorazowe”, zaznacz zajęcia z wolnym miejscem (możesz kilka naraz) i kliknij „Zapisuję się”. Wejście kosztuje 40 zł, a przy karnecie na ten miesiąc 20 zł. Zapłać przelewem albo gotówką najpóźniej na zajęciach. Nie dasz rady przyjść? Zwolnij miejsce co najmniej godzinę przed — wejście wróci i wybierzesz inny termin do końca miesiąca.',
+        text: 'Chcesz przyjść tylko raz albo na dodatkowy trening? Na dole strony zapisów albo „Wolnych miejsc” kliknij przycisk „Dodatkowy trening / wejście jednorazowe”, zaznacz zajęcia z wolnym miejscem (możesz kilka naraz) i kliknij „Zapisuję się”. Wejście kosztuje 40 zł, a przy karnecie na ten miesiąc 20 zł. Zapłać przelewem albo gotówką najpóźniej na zajęciach. Nie dasz rady przyjść? Zwolnij miejsce co najmniej godzinę przed — wejście wróci i wybierzesz inny termin do końca miesiąca. Czasem studio daje też wejścia prezentowe: zobaczysz je na ekranie startowym jako „🎁 Prezent od studia” — kliknij „Biorę”. Prezent jest dla osób z opłaconym karnetem, jeden w miesiącu.',
         img: '9-wejscie-jednorazowe.png',
     },
     {

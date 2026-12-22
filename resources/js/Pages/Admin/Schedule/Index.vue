@@ -200,6 +200,19 @@ const cancelOccurrence = async (item) => {
     );
 };
 
+// Wejścia prezentowe (spec §28): Majka wpisuje, ile darmowych wejść daje (0 = wyłącz).
+const setGifts = async (item) => {
+    const max = item.gift_taken + item.free_seats;
+    const value = await promptDialog(
+        `Ile wejść prezentowych dajesz na „${item.type_name}” (${selectedDate.value}, ${item.start_time})?\n` +
+            `Wolnych miejsc: ${item.free_seats}` + (item.gift_taken ? `, wzięte prezenty: ${item.gift_taken}` : '') + `. Wpisz 0, żeby wyłączyć.\n` +
+            `Prezent może wziąć klientka z opłaconym karnetem na ten miesiąc, raz w miesiącu. Chcesz dać znać dziewczynom? Opublikuj komunikat w zakładce „Komunikaty”.`,
+        { confirmText: 'Zapisz', cancelText: 'Wróć', value: String(item.gift_total || Math.min(3, max)), required: true },
+    );
+    if (value === null) return;
+    router.patch(route('admin.schedule.occurrences.gifts', item.id), { total: Number(value) }, { preserveScroll: true });
+};
+
 const restoreOccurrence = async (item) => {
     if (!(await confirmDialog('Przywrócić te zajęcia jako planowane?', { confirmText: 'Przywróć' }))) return;
     router.patch(route('admin.schedule.occurrences.restore', item.id), {}, { preserveScroll: true });
@@ -437,6 +450,9 @@ const restoreOccurrence = async (item) => {
                                         <span v-if="item.waitlist_count" class="ml-1 text-xs text-blue-700">
                                             +{{ item.waitlist_count }} ocz.
                                         </span>
+                                        <div v-if="item.gift_total" class="text-xs font-medium text-pink-700">
+                                            🎁 {{ item.gift_taken }}/{{ item.gift_total }} wzięte
+                                        </div>
                                     </td>
                                     <td class="py-2 pr-4 text-gray-600">
                                         <template v-if="item.status === 'odwolane'">
@@ -447,6 +463,14 @@ const restoreOccurrence = async (item) => {
                                         <span v-else>Planowane</span>
                                     </td>
                                     <td class="py-2 text-right">
+                                        <button
+                                            v-if="item.status !== 'odwolane' && item.starts_in_future && (item.free_seats > 0 || item.gift_total)"
+                                            type="button"
+                                            class="mr-3 text-xs font-medium text-pink-700 hover:text-pink-900"
+                                            @click="setGifts(item)"
+                                        >
+                                            🎁 Prezenty
+                                        </button>
                                         <button
                                             v-if="item.status !== 'odwolane'"
                                             type="button"

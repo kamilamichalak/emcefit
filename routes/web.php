@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\AnnouncementDismissalController;
+use App\Http\Controllers\Client\GiftEntryController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Client\DeductionController;
 use App\Http\Controllers\Client\EnrollmentController as ClientEnrollmentController;
@@ -86,6 +87,7 @@ Route::middleware(['auth', 'role:client'])
     ->group(function () {
         Route::get('/', [ClientDashboardController::class, 'index'])->name('dashboard');
         Route::post('komunikat/{announcement}/zamknij', [AnnouncementDismissalController::class, 'store'])->middleware('throttle:30,1')->name('announcements.dismiss');
+        Route::post('prezent/{offer}', [GiftEntryController::class, 'store'])->middleware('throttle:10,1')->name('gifts.store');
         Route::get('moje-zajecia', [ClientMyClassesController::class, 'index'])->name('classes.index');
         Route::patch('reservations/{reservation}/cancel', [ClientReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::get('wolne-miejsca', [ClientFreeSpotController::class, 'index'])->name('free-spots.index');
@@ -177,6 +179,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('schedule/enrollment/notify', [ScheduleController::class, 'notifyEnrollment'])->name('schedule.enrollment.notify');
         Route::patch('schedule/occurrences/{occurrence}/cancel', [ScheduleController::class, 'cancelOccurrence'])->name('schedule.occurrences.cancel');
         Route::patch('schedule/occurrences/{occurrence}/restore', [ScheduleController::class, 'restoreOccurrence'])->name('schedule.occurrences.restore');
+        Route::patch('schedule/occurrences/{occurrence}/prezenty', [ScheduleController::class, 'setGifts'])->name('schedule.occurrences.gifts');
     });
 
 require __DIR__.'/auth.php';

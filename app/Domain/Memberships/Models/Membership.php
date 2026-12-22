@@ -34,6 +34,7 @@ class Membership extends Model
         'start_date',
         'end_date',
         'entries_remaining',
+        'gift_offer_id',
         'continuation_confirmed',
     ];
 
@@ -141,5 +142,11 @@ class Membership extends Model
         return $this->payments->contains(
             fn (Payment $payment): bool => $payment->status === PaymentStatus::Pending,
         );
+    }
+
+    /** Wejście prezentowe (spec §28) — darmowe, na jedne konkretne zajęcia. */
+    public function isGift(): bool
+    {
+        return $this->gift_offer_id !== null;
     }
 }

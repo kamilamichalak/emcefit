@@ -79,4 +79,10 @@ class ClassSchedule extends Model
     {
         return $this->status === ClassOccurrenceStatus::Cancelled;
     }
+
+    /** Wejścia prezentowe na te zajęcia (spec §28). */
+    public function giftOffer(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Domain\Reservations\Models\GiftOffer::class, 'class_schedule_id');
+    }
 }

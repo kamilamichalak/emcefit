@@ -105,6 +105,8 @@ final class FreeSpots
         return $client->memberships()
             // karnet otwarty i wejście jednorazowe (ważne w dniu zakupu: start = koniec)
             ->whereHas('membershipType', fn ($q) => $q->whereIn('mode', [MembershipMode::Open, MembershipMode::SingleEntry]))
+            // prezent jest na jedne konkretne zajęcia — zwolniony nie wraca do klientki, tylko do puli prezentów
+            ->whereNull('gift_offer_id')
             ->with(['membershipType', 'reservations.classSchedule'])
             ->orderBy('start_date')
             ->get()

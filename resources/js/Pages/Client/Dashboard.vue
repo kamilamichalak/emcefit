@@ -7,11 +7,13 @@ import PendingPaymentHint from '@/Components/Makeup/PendingPaymentHint.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClassTypeBadge from '@/Components/ClassTypeBadge.vue';
 import AnnouncementCard from '@/Components/Announcements/AnnouncementCard.vue';
+import GiftOffers from '@/Components/Gifts/GiftOffers.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useReleaseReservation } from '@/Utils/releaseReservation';
 
 const props = defineProps({
     announcement: { type: Object, default: null },
+    gifts: { type: Array, default: () => [] },
     firstName: { type: String, default: '' },
     upcoming: { type: Array, default: () => [] },
     next: { type: Object, required: true },
@@ -59,6 +61,9 @@ const statusBadge = {
 
                 <!-- Komunikat od studia (spec §27) -->
                 <AnnouncementCard v-if="announcement" :announcement="announcement" @dismiss="dismissAnnouncement" />
+
+                <!-- Wejścia prezentowe (spec §28) -->
+                <GiftOffers :gifts="gifts" />
 
                 <!-- Zapisy na kolejny miesiąc — najważniejsza akcja, gdy są otwarte -->
                 <Link

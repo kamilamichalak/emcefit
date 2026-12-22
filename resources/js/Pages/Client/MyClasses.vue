@@ -210,7 +210,7 @@ const reservationBadge = {
                                         <div class="font-medium text-gray-900">{{ res.date }}</div>
                                         <div class="text-sm text-gray-600">
                                             {{ res.start_time }} · {{ res.type_name }}<span v-if="res.variant" class="text-gray-500"> · {{ res.variant }}</span>
-                                            <span v-if="kindLabel[res.kind] && !res.makeup_for && res.status !== 'zwolnione'" class="text-indigo-700">· {{ res.single_entry ? 'wejście jednorazowe' : kindLabel[res.kind] }}</span>
+                                            <span v-if="kindLabel[res.kind] && !res.makeup_for && res.status !== 'zwolnione'" class="text-indigo-700">· {{ res.gift ? '🎁 prezent' : (res.single_entry ? 'wejście jednorazowe' : kindLabel[res.kind]) }}</span>
                                         </div>
                                         <div v-if="res.makeup_for && res.status !== 'zwolnione'" class="text-xs text-indigo-700">odrabiasz za: {{ res.makeup_for }}</div>
                                         <div v-if="res.release_note" class="text-xs text-gray-500">{{ res.release_note }}</div>

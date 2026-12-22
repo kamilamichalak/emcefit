@@ -196,6 +196,7 @@ class MyClassesController extends Controller
                         'status_label' => $reservation->status->label(),
                         'kind' => $reservation->kind->value,
                         'single_entry' => (bool) $fromMembership?->isSingleEntry(),
+                        'gift' => (bool) $fromMembership?->isGift(),
                         'makeup_for' => $reservation->makeupSourceLabel(),
                         'release_note' => $reservation->releaseNote() ?? $reservation->cancelledNote(),
                         'deduction' => $reservation->deductionOffer(),
