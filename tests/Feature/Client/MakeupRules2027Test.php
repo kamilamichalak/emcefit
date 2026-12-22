@@ -138,15 +138,25 @@ class MakeupRules2027Test extends TestCase
         $this->assertTrue($client->makeupCredits()->sole()->used);
     }
 
-    public function test_december_cancellation_keeps_the_monthly_rule(): void
+    public function test_december_cancellation_already_gives_30_days(): void
     {
+        // wyjątek 22.12.2026: 30 dni za odwołanie przez studio już od grudnia
         $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00'));
         $client = $this->cancelledWithFixedClient('2026-12-16');
 
         $credit = $client->makeupCredits()->sole();
+        $this->assertFalse($credit->expires_end_of_month);
+        $this->assertSame('2027-01-15', $credit->valid_until->toDateString());
+    }
+
+    public function test_november_cancellation_keeps_the_monthly_rule(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-07 10:00'));
+        $client = $this->cancelledWithFixedClient('2026-11-16');
+
+        $credit = $client->makeupCredits()->sole();
         $this->assertTrue($credit->expires_end_of_month);
         $this->assertNull($credit->valid_until);
-        $this->assertSame('31 grudnia', app(FreeSpots::class)->makeupUntil($client));
     }
 
     public function test_shortened_variant_gives_no_makeups_for_weeks_paid_less_in_2027(): void

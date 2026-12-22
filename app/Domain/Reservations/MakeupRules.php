@@ -13,12 +13,18 @@ use Carbon\CarbonInterface;
  *   odwołane tylko z aktywnym karnetem na tamten miesiąc,
  * - własna nieobecność: bez zmian (tylko w miesiącu zajęć),
  * - tańszy karnet za opuszczone całe tygodnie: za te tygodnie bez odrobień.
+ *
+ * Wyjątek (22.12.2026, prośba Mai): 30 dni ważności odrobienia za odwołanie przez studio
+ * obowiązuje już dla zajęć od grudnia 2026 (STUDIO_CANCELLATION_FROM); reszta zasad od 2027.
  */
 final class MakeupRules
 {
     public const FROM = '2027-01-01';
 
     public const STUDIO_CANCELLATION_DAYS = 30;
+
+    /** Od kiedy odrobienie za odwołanie przez studio jest ważne 30 dni (a nie do końca miesiąca). */
+    public const STUDIO_CANCELLATION_FROM = '2026-12-01';
 
     public static function appliesTo(CarbonInterface $classDate): bool
     {
@@ -32,7 +38,7 @@ final class MakeupRules
      */
     public static function studioCancellation(CarbonInterface $classDate): array
     {
-        if (! self::appliesTo($classDate)) {
+        if (CarbonImmutable::parse($classDate->toDateString())->lt(CarbonImmutable::parse(self::STUDIO_CANCELLATION_FROM))) {
             return ['expires_end_of_month' => true, 'valid_until' => null];
         }
 
