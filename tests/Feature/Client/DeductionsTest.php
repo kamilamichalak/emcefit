@@ -147,6 +147,37 @@ class DeductionsTest extends TestCase
         $this->assertStringContainsString('odliczone 35 zł od karnetu na marzec', $occ[1]->reservations()->sole()->cancelledNote());
     }
 
+    public function test_client_who_released_before_cancellation_gets_only_a_makeup(): void
+    {
+        // Maja 21.12: kto zwolnił miejsce przed odwołaniem, ma tylko odrobienie, bez wyboru odliczenia
+        $this->travelTo(CarbonImmutable::parse('2027-02-08 10:00'));
+        [$client, , $occ] = $this->enrolled(self::FEB);
+        $own = $occ[2]->reservations()->sole();
+
+        $this->actingAs($client->user)->patch(route('client.reservations.cancel', $own))->assertSessionHasNoErrors();
+        $this->cancel($occ[2]);
+
+        $credit = $client->makeupCredits()->sole();
+        $this->assertSame($own->id, $credit->source_reservation_id);
+        $this->assertNull($credit->deduction_amount);
+        $this->assertFalse(app(Deductions::class)->canConvert($credit));
+    }
+
+    public function test_early_release_does_not_take_the_deduction_slot_of_a_real_cancellation(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-02-08 10:00'));
+        [$client, , $occ] = $this->enrolled(self::FEB);
+
+        $this->actingAs($client->user)->patch(route('client.reservations.cancel', $occ[1]->reservations()->sole()));
+        $this->cancel($occ[1]);
+        $this->cancel($occ[3]);
+
+        $own = $occ[1]->reservations()->sole()->makeupCredit;
+        $studio = $occ[3]->reservations()->sole()->makeupCredit;
+        $this->assertNull($own->deduction_amount);
+        $this->assertSame('35.00', $studio->deduction_amount);
+    }
+
     public function test_holiday_cancellation_gives_only_a_makeup(): void
     {
         $this->travelTo(CarbonImmutable::parse('2027-02-08 10:00'));

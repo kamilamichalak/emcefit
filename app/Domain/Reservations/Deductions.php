@@ -80,7 +80,10 @@ final class Deductions
         $studioCredits = $fixed
             ->filter(fn (Reservation $r) => $r->classSchedule->status === ClassOccurrenceStatus::Cancelled
                 && ! $r->classSchedule->holiday
-                && $r->makeupCredit !== null)
+                && $r->makeupCredit !== null
+                // tylko odrobienie dane przez studio (z datą ważności 30 dni); kto zwolnił miejsce
+                // przed odwołaniem, ma swoje zwykłe odrobienie — bez prawa do odliczenia (Maja 21.12)
+                && $r->makeupCredit->valid_until !== null)
             ->sortBy(fn (Reservation $r) => $r->classSchedule->date->toDateString().$r->classSchedule->start_time)
             ->map(fn (Reservation $r) => $r->makeupCredit)
             ->values();
