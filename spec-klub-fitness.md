@@ -1547,3 +1547,17 @@ Ustalone z Kamilą:
 - **„Zapisz mnie na te same zajęcia”**: zajęcia z poprzedniego miesiąca dopasowane do nowego grafiku (ten sam dzień, godzina, rodzaj).
 - Ekran zapisów: terminy „nie będę” schowane, dni bez zajęć ukryte, pasek ceny i „Zgłoś” na dole telefonu.
 - Instrukcja `/jak-to-dziala` (zrzuty w `public/images/jak-to-dziala`, bez prawdziwych danych), link w zaproszeniu, na logowaniu, w panelu i w Pomocy.
+
+## 27. Komunikaty od studia na stronie Start (propozycja 22.12.2026 — NIE WDROŻONE)
+
+Prośba Mai: zamiast postów na FB przy nagłych odwołaniach — krótki komunikat widoczny po zalogowaniu.
+
+- **Odbiorcy: wszystkie klientki.** W tej wersji nie ma wyboru, komu komunikat się pokazuje (np. tylko zapisanym na dane zajęcia) — widzi go każda zalogowana klientka.
+- **Jeden aktywny komunikat naraz.** Klientka widzi go na górze strony Start: tytuł (duża czcionka), treść, data. Krzyżyk zamyka go na stałe (zapamiętane na koncie, nie na urządzeniu). Linki w treści są klikalne.
+- **Bez archiwum u klientki** — nie ma linku „Poprzednie wiadomości od studia” (decyzja Kamili 22.12).
+- **Bez maili i powiadomień** — komunikat widać tylko w aplikacji.
+- **Panel admina, zakładka „Komunikaty”:**
+  - „Aktualny”: tytuł, treść, tło, „Pokazuj do” (opcjonalnie; puste = do zakończenia), status i liczba klientek, które zamknęły komunikat, podgląd.
+  - Przyciski: „Zapisz poprawkę” (nie pokazuje się ponownie tym, które zamknęły), „Opublikuj jako nowy” (zobaczą wszystkie, poprzedni trafia do historii), „Zakończ” (znika u wszystkich, zostaje w historii).
+  - „Historia”: wszystkie komunikaty (data publikacji, tło, treść, okres widoczności, stan), „Otwórz” i „Użyj ponownie” (wkleja do nowego komunikatu).
+- **Wygląd:** zamiast wgrywania obrazków — kilka gotowych teł do wyboru (np. zwykłe, ważne/odwołanie, dobra wiadomość, świąteczne, elegancko), dobranych tak, żeby tekst był zawsze czytelny na telefonie. Obrazki — ewentualnie później (wymagałyby trwałego miejsca na pliki; aplikacja na Railway nie ma dysku).
