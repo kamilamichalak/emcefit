@@ -5,6 +5,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
@@ -57,9 +58,8 @@ const submit = () => {
             <div class="mt-4">
                 <InputLabel for="password" value="Hasło" />
 
-                <TextInput
+                <PasswordInput
                     id="password"
-                    type="password"
                     class="mt-1 block w-full"
                     v-model="form.password"
                     required
@@ -67,6 +67,14 @@ const submit = () => {
                 />
 
                 <InputError class="mt-2" :message="form.errors.password" />
+                <div class="mt-2 text-right">
+                    <Link
+                        :href="route('password.request')"
+                        class="rounded-md text-sm font-medium text-indigo-700 underline hover:text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    >
+                        Nie pamiętasz hasła?
+                    </Link>
+                </div>
             </div>
 
             <div class="mt-4 block">
@@ -78,15 +86,9 @@ const submit = () => {
                 </label>
             </div>
 
-            <div class="mt-4 flex items-center justify-between">
-                <Link
-                    :href="route('password.request')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                >
-                    Nie pamiętasz hasła?
-                </Link>
+            <div class="mt-4 flex items-center justify-end">
                 <PrimaryButton
-                    class="ms-4"
+                    class="w-full justify-center sm:w-auto"
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >

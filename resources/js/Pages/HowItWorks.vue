@@ -13,7 +13,7 @@ const steps = [
     },
     {
         title: 'Ustaw hasło',
-        text: 'Zaznacz dwa pola pod regulaminem, wpisz hasło (co najmniej 8 znaków) i kliknij „Aktywuj konto”. Od teraz logujesz się swoim adresem e-mail i tym hasłem.',
+        text: 'Zaznacz dwa pola pod regulaminem, wpisz hasło (co najmniej 8 znaków) i kliknij „Aktywuj konto”. Od teraz logujesz się swoim adresem e-mail i tym hasłem. Ikonka oka przy polu hasła pokazuje, co wpisujesz. Zapomniałaś hasła? Na stronie logowania kliknij „Nie pamiętasz hasła?” — wyślemy Ci link do ustawienia nowego.',
         img: '2-aktywacja.png',
     },
     {
