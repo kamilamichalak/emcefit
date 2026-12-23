@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Domain\Memberships\Models\Membership;
+use App\Domain\Reservations\Enums\ReservationKind;
+use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Reservations\Models\Reservation;
+use App\Domain\Clients\Models\Client;
 use App\Domain\Scheduling\Enums\ClassOccurrenceStatus;
 use App\Domain\Scheduling\Models\ClassGroup;
 use App\Domain\Scheduling\Models\ClassSchedule;
@@ -159,5 +164,48 @@ class MonthlyScheduleTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertSame(0, ClassSchedule::count());
+    }
+
+    /** Incydent 23.12.2026: regeneracja grudnia skasowała kaskadowo zapisy klientek. */
+    public function test_regenerate_never_deletes_occurrences_with_reservations(): void
+    {
+        $month = $this->month();
+        $group = ClassGroup::factory()->forMonth($month)->create(['weekday' => 1, 'start_time' => '19:00']);
+        $this->actingAs($this->admin())->post(route('admin.schedule.generate'), ['month' => $month->format('Y-m')]);
+
+        $occurrence = ClassSchedule::orderBy('date')->first();
+        $client = Client::factory()->create();
+        $membership = Membership::factory()->create(['client_id' => $client->id, 'start_date' => $month->toDateString(), 'end_date' => $month->endOfMonth()->toDateString()]);
+        $reservation = Reservation::factory()->create([
+            'client_id' => $client->id, 'membership_id' => $membership->id, 'class_schedule_id' => $occurrence->id,
+            'status' => ReservationStatus::Released, 'kind' => ReservationKind::Fixed,
+        ]);
+        $emptyIds = ClassSchedule::where('id', '!=', $occurrence->id)->pluck('id');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.schedule.generate'), ['month' => $month->format('Y-m'), 'regenerate' => true])
+            ->assertSessionHas('success');
+
+        $this->assertModelExists($occurrence);
+        $this->assertModelExists($reservation);
+        // puste zajęcia odbudowane, bez duplikatu zajęć z zapisem
+        $this->assertSame($this->countWeekdayInMonth($month, 1), ClassSchedule::count());
+        $this->assertSame(1, ClassSchedule::where('class_group_id', $group->id)->where('date', $occurrence->date)->count());
+        $this->assertNotEmpty($emptyIds);
+    }
+
+    public function test_class_group_with_enrolled_clients_cannot_be_deleted(): void
+    {
+        $month = $this->month();
+        $group = ClassGroup::factory()->forMonth($month)->create(['weekday' => 1, 'start_time' => '19:00']);
+        $membership = Membership::factory()->create(['start_date' => $month->toDateString(), 'end_date' => $month->endOfMonth()->toDateString()]);
+        $membership->classGroups()->attach($group->id);
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.class-groups.destroy', $group))
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($group);
+        $this->assertDatabaseHas('membership_class_groups', ['membership_id' => $membership->id, 'class_group_id' => $group->id]);
     }
 }

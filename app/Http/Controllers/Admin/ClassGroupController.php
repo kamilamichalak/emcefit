@@ -113,6 +113,12 @@ class ClassGroupController extends Controller
     public function destroy(ClassGroup $classGroup): RedirectResponse
     {
         $month = $classGroup->active_from->format('Y-m');
+
+        // usunięcie grupy kasuje kaskadowo jej zajęcia, zapisy i wybory w karnetach (incydent 23.12)
+        if ($classGroup->memberships()->exists() || $classGroup->occurrences()->whereHas('reservations')->exists()) {
+            return back()->with('error', 'Nie można usunąć tych zajęć z grafiku — są na nie zapisane klientki. Jeśli zajęcia mają się nie odbyć, odwołaj je w harmonogramie.');
+        }
+
         $classGroup->delete();
 
         return redirect()
@@ -129,6 +135,7 @@ class ClassGroupController extends Controller
 
         return match ($result->status) {
             'empty' => back()->with('error', 'Brak wzorca do skopiowania na ten miesiąc.'),
+            'in_use' => back()->with('error', "{$targetLabel} ma już zapisy klientek na zajęcia z obecnego wzorca — nadpisanie skasowałoby je. Zmień pojedyncze zajęcia zamiast kopiowania z nadpisaniem."),
             'conflict' => back()->with('warning', "{$targetLabel} ma już własny wzorzec ({$result->count} zajęć). Skopiuj z nadpisaniem, jeśli chcesz go zastąpić."),
             default => redirect()
                 ->route('admin.class-groups.index', ['month' => $result->targetMonth])

@@ -17,8 +17,10 @@ final class GenerateMonthlySchedule
      *
      * - bez `regenerate`: jesli sa juz jakiekolwiek wystapienia w tym miesiacu,
      *   nie robi nic i zwraca status 'exists'
-     * - z `regenerate`: usuwa wystapienia PLANOWANE (odwolane zostawia nietkniete),
-     *   po czym odbudowuje je z wzorca
+     * - z `regenerate`: usuwa wystapienia PLANOWANE, na ktore NIKT nie jest zapisany
+     *   (odwolane i te z zapisami / prezentami zostawia nietkniete), po czym odbudowuje
+     *   brakujace z wzorca. Incydent 23.12.2026: regeneracja grudnia skasowala (kaskadowo)
+     *   zapisy, zwolnienia i odrobienia klientek — dlatego zajec z zapisami nigdy nie usuwamy.
      */
     public function handle(CarbonImmutable $month, bool $regenerate = false): ScheduleGenerationResult
     {
@@ -40,6 +42,8 @@ final class GenerateMonthlySchedule
                 $removed = ClassSchedule::query()
                     ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                     ->where('status', ClassOccurrenceStatus::Planned)
+                    ->whereDoesntHave('reservations')
+                    ->whereDoesntHave('giftOffer')
                     ->delete();
             }
 

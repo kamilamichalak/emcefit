@@ -144,7 +144,7 @@ const generate = () => {
 };
 
 const regenerate = async () => {
-    if (!(await confirmDialog('Zregenerować harmonogram z aktualnego wzorca? Planowane zajęcia zostaną odbudowane; odwołane pozostaną bez zmian.', { confirmText: 'Zregeneruj' }))) {
+    if (!(await confirmDialog('Uzupełnić harmonogram z aktualnego wzorca? Zajęcia, na które ktoś jest zapisany, oraz odwołane zostaną bez zmian — usuniemy tylko puste zajęcia, których nie ma już we wzorcu, i dodamy brakujące.', { confirmText: 'Zregeneruj' }))) {
         return;
     }
     generateForm.regenerate = true;

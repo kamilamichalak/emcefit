@@ -39,6 +39,14 @@ final class CopyPatternIntoMonth
             return PatternCopyResult::conflict($ownForTarget->count(), $targetKey);
         }
 
+        // nadpisanie usuwa grupy miesiąca — a z nimi kaskadowo zajęcia, zapisy i wybory w karnetach (incydent 23.12)
+        if ($force && $ownForTarget->isNotEmpty() && ClassGroup::query()
+            ->whereIn('id', $ownForTarget->pluck('id'))
+            ->where(fn ($q) => $q->whereHas('memberships')->orWhereHas('occurrences.reservations'))
+            ->exists()) {
+            return PatternCopyResult::inUse($ownForTarget->count(), $targetKey);
+        }
+
         // nic się nie dziedziczy (wzorzec poprzedniego miesiąca jest zamknięty) — kopiujemy
         // wzorzec obowiązujący w miesiącu poprzedzającym
         $source = $inherited->isNotEmpty()

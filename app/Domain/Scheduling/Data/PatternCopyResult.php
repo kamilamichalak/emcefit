@@ -23,6 +23,11 @@ final readonly class PatternCopyResult
         return new self('conflict', $count, $targetMonth);
     }
 
+    public static function inUse(int $count, string $targetMonth): self
+    {
+        return new self('in_use', $count, $targetMonth);
+    }
+
     public static function emptySource(string $targetMonth): self
     {
         return new self('empty', 0, $targetMonth);
