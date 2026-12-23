@@ -470,7 +470,7 @@ naborem; zastępuje formularz /dane z XI–XII)
    klientki z listy studia bez maila albo bardzo podobne nazwisko u takiej klientki → zgłoszenie
    czeka na decyzję studia (ochrona przed przejęciem/zdublowaniem konta); ponad 40 nowych kont
    dziennie → też do decyzji. Każde zaproszenie to 1 mail z dziennego limitu wysyłki.
-4. Stare linki /dane i /register przekierowują na /dolacz; Breeze'owa rejestracja (konto bez
+4. Stary link /dane prowadzi na stronę główną, /register na /dolacz; Breeze'owa rejestracja (konto bez
    kartoteki klientki) usunięta.
 
 Link aktywacyjny działa, dopóki `zaproszenie_wykorzystane_at` jest puste — **niezależnie od

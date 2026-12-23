@@ -68,7 +68,7 @@ class EmailSubmissionTest extends TestCase
 
     public function test_old_dane_link_and_breeze_register_lead_to_join_page(): void
     {
-        $this->get('/dane')->assertRedirect('/dolacz');
+        $this->get('/dane')->assertRedirect('/');
         $this->get('/register')->assertRedirect('/dolacz');
         $this->post('/register', ['name' => 'X Y', 'email' => 'x@y.pl', 'password' => 'haslo1234', 'password_confirmation' => 'haslo1234'])
             ->assertRedirect('/dolacz');
