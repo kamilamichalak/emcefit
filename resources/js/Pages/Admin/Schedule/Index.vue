@@ -12,6 +12,7 @@ const props = defineProps({
     month: { type: Object, required: true },
     occurrences: { type: Array, default: () => [] },
     generated: { type: Boolean, default: false },
+    hasEnrollments: { type: Boolean, default: false },
     patternCount: { type: Number, default: 0 },
     enrollmentOpen: { type: Boolean, default: false },
     notification: { type: Object, default: () => ({ sent_at: null, sent_count: null, recipients: 0 }) },
@@ -274,6 +275,7 @@ const restoreOccurrence = async (item) => {
                         <template v-else>
                             <span class="text-sm text-gray-500">{{ occurrences.length }} zajęć w tym miesiącu</span>
                             <button
+                                v-if="!hasEnrollments"
                                 type="button"
                                 :disabled="generateForm.processing"
                                 class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"

@@ -182,9 +182,8 @@ class MonthlyScheduleTest extends TestCase
         ]);
         $emptyIds = ClassSchedule::where('id', '!=', $occurrence->id)->pluck('id');
 
-        $this->actingAs($this->admin())
-            ->post(route('admin.schedule.generate'), ['month' => $month->format('Y-m'), 'regenerate' => true])
-            ->assertSessionHas('success');
+        // panel już na to nie pozwala (są zapisy), ale sam mechanizm też musi chronić zapisy
+        app(\App\Domain\Scheduling\Actions\GenerateMonthlySchedule::class)->handle($month, true);
 
         $this->assertModelExists($occurrence);
         $this->assertModelExists($reservation);
@@ -207,5 +206,24 @@ class MonthlyScheduleTest extends TestCase
 
         $this->assertModelExists($group);
         $this->assertDatabaseHas('membership_class_groups', ['membership_id' => $membership->id, 'class_group_id' => $group->id]);
+    }
+
+    public function test_regenerate_is_blocked_and_hidden_once_month_has_enrollments(): void
+    {
+        $month = $this->month();
+        ClassGroup::factory()->forMonth($month)->create(['weekday' => 1, 'start_time' => '19:00']);
+        $this->actingAs($this->admin())->post(route('admin.schedule.generate'), ['month' => $month->format('Y-m')]);
+        $this->actingAs($this->admin())->get(route('admin.schedule.index', ['month' => $month->format('Y-m')]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('hasEnrollments', false));
+
+        Membership::factory()->create(['start_date' => $month->toDateString(), 'end_date' => $month->endOfMonth()->toDateString()]);
+        $before = ClassSchedule::pluck('id')->sort()->values();
+
+        $this->actingAs($this->admin())->get(route('admin.schedule.index', ['month' => $month->format('Y-m')]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('hasEnrollments', true));
+        $this->actingAs($this->admin())
+            ->post(route('admin.schedule.generate'), ['month' => $month->format('Y-m'), 'regenerate' => true])
+            ->assertSessionHas('error');
+        $this->assertEquals($before, ClassSchedule::pluck('id')->sort()->values());
     }
 }

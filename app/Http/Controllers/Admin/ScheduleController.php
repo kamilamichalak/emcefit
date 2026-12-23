@@ -105,6 +105,8 @@ class ScheduleController extends Controller
             'month' => $this->presentMonth($month),
             'occurrences' => $occurrences,
             'generated' => $occurrences->isNotEmpty(),
+            // Kamila 23.12: gdy w miesiącu są już zapisy/karnety, nie ma przycisku „Regeneruj”
+            'hasEnrollments' => self::monthHasEnrollments($month),
             'patternCount' => ClassGroup::query()->activeForMonth($month)->count(),
             'enrollmentOpen' => EnrollmentWindow::isOpenFor($month),
             'notification' => $this->notificationState($month),
@@ -192,6 +194,10 @@ class ScheduleController extends Controller
             return back()->with('error', 'Brak wzorca tygodniowego dla tego miesiąca — najpierw ułóż grafik.');
         }
 
+        if ($regenerate && self::monthHasEnrollments($month)) {
+            return back()->with('error', 'W tym miesiącu są już zapisy klientek — harmonogramu nie można przebudować. Pojedyncze zajęcia możesz odwołać albo zmienić.');
+        }
+
         $result = $generateMonthlySchedule->handle($month, $regenerate);
 
         if ($result->status === 'exists') {
@@ -251,5 +257,16 @@ class ScheduleController extends Controller
         return back()->with('success', $offer
             ? "🎁 Wejścia prezentowe: {$offer->total}. Klientki z opłaconym karnetem zobaczą je na stronie Start."
             : 'Wejścia prezentowe wyłączone.');
+    }
+
+    /** Czy w miesiącu są już karnety albo zapisy klientek (wtedy bez regeneracji harmonogramu). */
+    private static function monthHasEnrollments(\Carbon\CarbonImmutable $month): bool
+    {
+        return \App\Domain\Memberships\Models\Membership::query()
+            ->whereBetween('start_date', [$month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()])
+            ->exists()
+            || \App\Domain\Reservations\Models\Reservation::query()
+                ->whereHas('classSchedule', fn ($q) => $q->whereBetween('date', [$month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()]))
+                ->exists();
     }
 }
