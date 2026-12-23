@@ -34,7 +34,7 @@ class EmailSubmissionAutoAccountTest extends TestCase
     private function submit(string $name, string $email): \Illuminate\Testing\TestResponse
     {
         // przyjęte zawsze: „dziękujemy” albo (adres już na koncie) odesłanie do logowania
-        return $this->post('/dane', ['full_name' => $name, 'email' => $email, 'consent' => true])->assertRedirect('/dane');
+        return $this->post('/dolacz', ['full_name' => $name, 'email' => $email, 'consent' => true])->assertRedirect('/dolacz');
     }
 
     public function test_known_client_is_not_bound_automatically(): void
@@ -67,11 +67,9 @@ class EmailSubmissionAutoAccountTest extends TestCase
         $this->listClient('Iwona Testowska');
         $this->listClient('Stefania Testowska');
 
-        $this->submit('Beata Kowalczyk', 'beata.k@przyklad.pl');   // podobne nazwisko
-        $this->submit('Testowska', 'testowska@przyklad.pl');        // samo nazwisko
+        $this->submit('Beata Kowalczyk', 'beata.k@przyklad.pl');   // podobne nazwisko do klientki bez maila
 
         $this->assertFalse(User::where('email', 'beata.k@przyklad.pl')->exists());
-        $this->assertFalse(User::where('email', 'testowska@przyklad.pl')->exists());
         $this->assertSame(3, Client::count());
         Mail::assertNothingSent();
     }
@@ -91,9 +89,32 @@ class EmailSubmissionAutoAccountTest extends TestCase
         $client = $this->listClient('Anna Nowak');
         $client->user->update(['email' => 'anna.n@przyklad.pl']);
 
-        $this->submit('Anna Nowak', 'anna.n@przyklad.pl')->assertSessionHas('has_account', true);
+        $this->submit('Anna Nowak', 'anna.n@przyklad.pl')->assertSessionHas('join_result', 'existing');
 
         $this->assertSame(1, Client::count());
         Mail::assertNothingSent();
+    }
+
+    public function test_new_person_with_common_surname_still_gets_an_account_and_phone_is_saved(): void
+    {
+        // klientka z mailem o podobnym nazwisku nie blokuje nowej osoby (to nie jej konto do przejęcia)
+        $existing = Client::factory()->create();
+        $existing->user->update(['name' => 'Anna Kowalska', 'email' => 'anna.k@przyklad.pl']);
+
+        $this->post('/dolacz', ['full_name' => 'Maria Kowalska', 'email' => 'maria.k@przyklad.pl', 'phone' => '600 100 200', 'consent' => true])
+            ->assertRedirect('/dolacz')
+            ->assertSessionHas('join_result', 'created');
+
+        $user = User::where('email', 'maria.k@przyklad.pl')->sole();
+        $this->assertSame('600 100 200', $user->client->phone);
+        Mail::assertSent(ClientInvitationMail::class, fn ($m) => $m->hasTo('maria.k@przyklad.pl'));
+    }
+
+    public function test_known_client_without_email_is_left_for_the_studio(): void
+    {
+        $this->listClient('Joanna Przykładowa');
+
+        $this->post('/dolacz', ['full_name' => 'Joanna Przykładowa', 'email' => 'jp@przyklad.pl', 'consent' => true])
+            ->assertSessionHas('join_result', 'manual');
     }
 }

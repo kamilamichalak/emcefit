@@ -17,9 +17,11 @@ class StoreEmailSubmissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'full_name' => ['required', 'string', 'max:255'],
+            'full_name' => ['required', 'string', 'max:255', 'regex:/\S+\s+\S+/u'],
             'email' => ['required', 'string', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]{6,}$/'],
             'consent' => ['accepted'],
+            'website' => ['nullable'],
         ];
     }
 

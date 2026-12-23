@@ -5,12 +5,12 @@ namespace App\Domain\Clients\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Wpis z publicznego formularza /dane — imię i nazwisko + e-mail klientki,
- * dopasowywany ręcznie do kont klientek. Nikt poza adminem/bazą go nie widzi.
+ * Wpis z publicznej strony „Dołącz” (/dolacz, dawniej /dane) — imię i nazwisko, e-mail i telefon.
+ * Nikt poza adminem/bazą go nie widzi.
  */
 class EmailSubmission extends Model
 {
-    protected $fillable = ['full_name', 'email', 'consent_at'];
+    protected $fillable = ['full_name', 'email', 'phone', 'consent_at'];
 
     protected function casts(): array
     {

@@ -21,6 +21,9 @@ import { Head, Link } from '@inertiajs/vue3';
             </p>
 
             <Link :href="route('login')" class="emcefit-hero__cta"> Zaloguj się </Link>
+            <p class="emcefit-hero__join">
+                Nowa w studiu? <Link :href="route('join')">Dołącz — załóż konto</Link>
+            </p>
         </div>
     </main>
 </template>
@@ -102,6 +105,18 @@ import { Head, Link } from '@inertiajs/vue3';
 .emcefit-hero__cta:hover {
     background-color: #e3c489;
     transform: translateY(-1px);
+}
+
+.emcefit-hero__join {
+    margin-top: 1.25rem;
+    font-size: 0.95rem;
+    opacity: 0.85;
+}
+
+.emcefit-hero__join a {
+    color: #d4af6a;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .emcefit-hero__cta:focus-visible {

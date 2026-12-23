@@ -65,6 +65,12 @@ const steps = [
                 <p class="mt-1 text-sm text-gray-600">System zapisów Studio eMCeFit krok po kroku.</p>
             </div>
 
+            <div v-if="!loggedIn" class="mb-6 rounded-lg bg-indigo-50 p-4 text-sm text-indigo-900">
+                <strong>Nowa w studiu?</strong> Najpierw
+                <Link :href="route('join')" class="underline">załóż konto na stronie „Dołącz”</Link> —
+                podaj imię, nazwisko i e-mail, a mail z zaproszeniem (krok 1) przyjdzie od razu.
+            </div>
+
             <ol class="space-y-6">
                 <li v-for="(step, i) in steps" :key="step.img" class="rounded-lg bg-white p-5 shadow-sm">
                     <div class="flex items-start gap-3">

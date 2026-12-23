@@ -70,10 +70,13 @@ Route::inertia('/jak-to-dziala', 'HowItWorks')->name('how-it-works');
 Route::get('/pomoc', [HelpRequestController::class, 'create'])->name('help.create');
 Route::post('/pomoc', [HelpRequestController::class, 'store'])->middleware('throttle:5,1')->name('help.store');
 
-Route::get('/dane', [EmailSubmissionController::class, 'create'])->name('email-submission.create');
-Route::post('/dane', [EmailSubmissionController::class, 'store'])
+// „Dołącz do studia” — samodzielne założenie konta przez nowe klientki (Kamila 23.12.2026).
+// Stary formularz /dane (zbieranie maili obecnych klientek) zastąpiony; stare linki prowadzą tutaj.
+Route::get('/dolacz', [EmailSubmissionController::class, 'create'])->name('join');
+Route::post('/dolacz', [EmailSubmissionController::class, 'store'])
     ->middleware('throttle:10,1')
-    ->name('email-submission.store');
+    ->name('join.store');
+Route::redirect('/dane', '/dolacz', 301);
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -87,7 +87,7 @@ const groups = computed(() => [
     {
         key: 'noEmail',
         title: 'Bez maila',
-        hint: 'Nie dostaną zaproszenia — zapisz je sama albo poproś o maila (emcefit.com/dane).',
+        hint: 'Nie dostaną zaproszenia — zapisz je sama albo poproś o maila (emcefit.com/dolacz).',
         rows: props.data.noEmail,
     },
     {

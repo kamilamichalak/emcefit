@@ -459,6 +459,20 @@ klient **nie musi** mieć skonfigurowanego logowania.
    się aktywował). Link jednorazowy — od tej pory nieaktywny.
 6. Klient zostaje zalogowany i trafia do swojego panelu (na razie pusty/podstawowy).
 
+**Ścieżka C — samodzielne założenie konta przez nową klientkę** (dodane 2026-12-23, przed styczniowym
+naborem; zastępuje formularz /dane z XI–XII)
+1. Publiczna strona **/dolacz** („Dołącz do Studia eMCeFit”; link na stronie głównej, przy logowaniu
+   i w przewodniku): imię i nazwisko (dwa słowa), e-mail, telefon (nieobowiązkowo), zgoda RODO,
+   ukryte pole-pułapka na boty, limit 10 zgłoszeń/min z jednego adresu.
+2. System sam zakłada konto (nieaktywne, rola client, telefon w kartotece) i od razu wysyła
+   zaproszenie z linkiem aktywacyjnym — dalej jak w ścieżce B (pkt 4–6), potem zapis i wpłata.
+3. Bez zakładania konta: adres już w systemie → strona odsyła do logowania; imię i nazwisko
+   klientki z listy studia bez maila albo bardzo podobne nazwisko u takiej klientki → zgłoszenie
+   czeka na decyzję studia (ochrona przed przejęciem/zdublowaniem konta); ponad 40 nowych kont
+   dziennie → też do decyzji. Każde zaproszenie to 1 mail z dziennego limitu wysyłki.
+4. Stare linki /dane i /register przekierowują na /dolacz; Breeze'owa rejestracja (konto bez
+   kartoteki klientki) usunięta.
+
 Link aktywacyjny działa, dopóki `zaproszenie_wykorzystane_at` jest puste — **niezależnie od
 statusu**. Czyli po ścieżce A (ręcznej) link nadal można wysłać, żeby klient dokonfigurował
 sobie logowanie.

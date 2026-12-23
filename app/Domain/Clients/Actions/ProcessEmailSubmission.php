@@ -11,18 +11,18 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Wpis z formularza /dane → konto + zaproszenie (Kamila 24.11.2026).
+ * Wpis ze strony „Dołącz” (/dolacz, dawniej /dane) → konto + zaproszenie (Kamila 24.11 i 23.12.2026).
  *
- * - adres jest już na koncie → nic nie robimy;
- * - konto z listy Majki o tym imieniu i nazwisku → do zatwierdzenia przez studio (ochrona przed przejęciem konta);
- * - nikogo podobnego w systemie → zakładamy nowe konto;
- * - wątpliwości (kilka kont, podobne nazwisko — literówka, samo nazwisko) → zostawiamy do decyzji Kamili.
+ * - adres jest już na koncie → nic nie robimy (strona odsyła do logowania);
+ * - konto z listy Majki bez maila o tym imieniu i nazwisku → do zatwierdzenia przez studio (ochrona przed przejęciem konta);
+ * - podobne nazwisko u klientki z listy bez maila (literówka) → do decyzji, żeby nie dublować konta;
+ * - poza tym (także nowe osoby o popularnych nazwiskach) → zakładamy nowe konto.
  * Potem wysyłamy zaproszenie; gdy się nie uda (np. dzienny limit maili), zostaje do ponownej wysyłki.
  */
 final class ProcessEmailSubmission
 {
     /** Ochrona publicznego formularza: tyle nowych kont dziennie zakładamy sami, resztę zatwierdza studio. */
-    public const MAX_NEW_ACCOUNTS_PER_DAY = 10;
+    public const MAX_NEW_ACCOUNTS_PER_DAY = 40;
 
     public function __construct(
         private CreateClient $createClient,
@@ -49,7 +49,7 @@ final class ProcessEmailSubmission
         // Konto z listy Majki: NIE przypinamy adresu z publicznego formularza automatycznie —
         // ktoś znający imię i nazwisko klientki mógłby przejąć jej konto. Decyduje studio.
         if ($exact->count() === 1) {
-            Log::info('Formularz /dane: dopasowanie do istniejącego konta — do zatwierdzenia', [
+            Log::info('Strona „Dołącz”: dopasowanie do istniejącego konta — do zatwierdzenia', [
                 'submission_id' => $submission->id,
                 'candidate_client_id' => $exact->first()->id,
             ]);
@@ -57,15 +57,17 @@ final class ProcessEmailSubmission
             return 'manual';
         }
 
-        if ($exact->isEmpty() && count($words) >= 2 && ! $this->hasLookalike($clients, $words)
+        // podobieństwo sprawdzamy tylko z kontami bez maila — klientki z mailem już mają konto i się logują,
+        // a nowe osoby o popularnym nazwisku nie powinny czekać na decyzję
+        if ($exact->isEmpty() && count($words) >= 2 && ! $this->hasLookalike($placeholders, $words)
             && Client::whereDate('created_at', today())->count() < self::MAX_NEW_ACCOUNTS_PER_DAY) {
-            $client = $this->createClient->handle(new ClientData($name, $email, null, null));
+            $client = $this->createClient->handle(new ClientData($name, $email, $submission->phone, null));
             $this->invite($client);
 
             return 'created';
         }
 
-        Log::info('Formularz /dane: wpis do ręcznej decyzji', ['submission_id' => $submission->id]);
+        Log::info('Strona „Dołącz”: wpis do ręcznej decyzji', ['submission_id' => $submission->id]);
 
         return 'manual';
     }
@@ -99,7 +101,7 @@ final class ProcessEmailSubmission
         try {
             $this->sendInvitation->handle($client->fresh('user'));
         } catch (Throwable $e) {
-            Log::warning('Formularz /dane: zaproszenie nie wyszło — do ponownej wysyłki', [
+            Log::warning('Strona „Dołącz”: zaproszenie nie wyszło — do ponownej wysyłki', [
                 'client_id' => $client->id,
                 'error' => $e->getMessage(),
             ]);
