@@ -94,6 +94,11 @@ class MembershipController extends Controller
             return back()->with('error', 'Nie można usunąć karnetu z zaksięgowaną płatnością.');
         }
 
+        // usunięcie karnetu kasuje kaskadowo zapisy, zwolnienia, odrobienia i odrabiania (incydent 23.12)
+        if ($membership->reservations()->exists()) {
+            return back()->with('error', 'Tego karnetu nie można usunąć — są na nim zapisy klientki (także minione). Jeśli klientka rezygnuje, napisz do nas.');
+        }
+
         $clientId = $membership->client_id;
         $membership->delete();
 

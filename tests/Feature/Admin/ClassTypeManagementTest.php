@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Domain\Scheduling\Models\ClassGroup;
 use App\Domain\Scheduling\Models\ClassType;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -190,5 +191,18 @@ class ClassTypeManagementTest extends TestCase
             ->assertRedirect(route('admin.class-types.index'));
 
         $this->assertDatabaseMissing('class_types', ['id' => $classType->id]);
+    }
+
+    public function test_class_type_used_in_schedule_cannot_be_deleted(): void
+    {
+        $classType = ClassType::factory()->create();
+        ClassGroup::factory()->create(['class_type_id' => $classType->id]);
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.class-types.destroy', $classType))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('class_types', ['id' => $classType->id]);
     }
 }

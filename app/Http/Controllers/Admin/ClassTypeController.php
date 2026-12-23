@@ -76,6 +76,10 @@ class ClassTypeController extends Controller
 
     public function destroy(ClassType $classType): RedirectResponse
     {
+        if ($classType->classGroups()->exists()) {
+            return back()->with('error', 'Tego typu zajęć nie można usunąć — jest w grafiku (także w minionych miesiącach).');
+        }
+
         $classType->delete();
 
         return redirect()->route('admin.class-types.index')

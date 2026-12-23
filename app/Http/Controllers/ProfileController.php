@@ -75,10 +75,11 @@ class ProfileController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         // Konta personelu (admin/trener) nie moga byc usuwane samoobslugowo — spec 8a.
+        // Klientki tez nie: usuniecie konta kasuje karnety, wplaty i historie — prosba idzie przez Pomoc (23.12).
         abort_if(
-            $request->user()->hasRole(['admin', 'trainer']),
+            $request->user()->hasRole(['admin', 'trainer', 'client']),
             403,
-            'Konta administratora i trenera nie można usunąć z tego ekranu.',
+            'Tego konta nie można usunąć z tego ekranu. Napisz do nas przez Pomoc.',
         );
 
         $request->validate([

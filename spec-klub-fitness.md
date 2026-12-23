@@ -207,6 +207,14 @@ Kopiowanie (`class_groups.copy`) przyjmuje miesiąc docelowy: zamyka wiersze dzi
   — nikt nie może przypadkowo usunąć własnego konta administratora ani trenera. Usuwanie
   kont personelu (jeśli kiedyś będzie potrzebne) ma być świadomą, osobną funkcją z
   dodatkowymi zabezpieczeniami, a nie czymś dostępnym jednym kliknięciem w ustawieniach.
+- **Blokady usuwania danych** (dodane 2026-12-23, po incydencie z regeneracją grudnia) —
+  w bazie usuwanie karnetu, zajęć czy konta kasuje kaskadowo zapisy, odrobienia i wpłaty,
+  więc w panelu nie da się usunąć niczego, co ma już zapisy klientek:
+  regeneracja harmonogramu (przycisk znika, gdy w miesiącu są karnety lub zapisy), usunięcie
+  zajęć z grafiku i nadpisanie wzorca (gdy są zapisy), usunięcie karnetu (tylko karnet bez
+  żadnych zapisów i bez zaksięgowanej wpłaty — np. dodany przez pomyłkę), usunięcie typu zajęć
+  (tylko gdy nie ma go w żadnym grafiku). Klientka nie usuwa konta sama (także na serwerze) —
+  prośba idzie przez Pomoc.
 
 ---
 

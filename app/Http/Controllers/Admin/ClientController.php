@@ -301,6 +301,7 @@ class ClientController extends Controller
                         ->count()
                     : null,
                 'is_paid' => $membership->isPaid(),
+                'can_delete' => ! $membership->isPaid() && $membership->reservations()->doesntExist(),
                 'amount_due' => $membership->amountDue(),
                 'awaiting_payment' => $membership->hasPendingPayment(),
                 'payments_count' => $membership->payments->count(),

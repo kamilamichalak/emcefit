@@ -140,7 +140,7 @@ class ProfileTest extends TestCase
                 ->where('auth.roles', ['admin']));
     }
 
-    public function test_client_can_still_delete_their_account(): void
+    public function test_client_cannot_delete_their_account_even_via_direct_request(): void
     {
         $this->seed(RoleSeeder::class);
         $client = User::factory()->create();
@@ -148,8 +148,8 @@ class ProfileTest extends TestCase
 
         $this->actingAs($client)
             ->delete('/profile', ['password' => 'password'])
-            ->assertRedirect('/');
+            ->assertForbidden();
 
-        $this->assertNull($client->fresh());
+        $this->assertNotNull($client->fresh());
     }
 }

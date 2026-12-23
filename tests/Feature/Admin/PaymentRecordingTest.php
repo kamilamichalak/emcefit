@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Domain\Memberships\Models\Membership;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
+use App\Domain\Reservations\Models\Reservation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,6 +137,30 @@ class PaymentRecordingTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseHas('memberships', ['id' => $payment->membership_id]);
+    }
+
+    public function test_membership_with_reservations_cannot_be_deleted(): void
+    {
+        $reservation = Reservation::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.memberships.destroy', $reservation->membership_id))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('memberships', ['id' => $reservation->membership_id]);
+        $this->assertDatabaseHas('reservations', ['id' => $reservation->id]);
+    }
+
+    public function test_membership_without_reservations_and_settled_payment_can_be_deleted(): void
+    {
+        $membership = Membership::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.memberships.destroy', $membership))
+            ->assertRedirect(route('admin.clients.show', $membership->client_id));
+
+        $this->assertDatabaseMissing('memberships', ['id' => $membership->id]);
     }
 
     public function test_client_card_shows_top_up_only_when_settled_payments_do_not_cover_the_price(): void

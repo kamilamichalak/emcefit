@@ -110,7 +110,7 @@ const setPaymentMethod = (payment, method) => {
 };
 
 const deleteMembership = async (membership) => {
-    if (await confirmDialog('Usunąć ten karnet? Możliwe tylko, gdy nie ma zaksięgowanej płatności.', { confirmText: 'Usuń', danger: true })) {
+    if (await confirmDialog('Usunąć ten karnet? To możliwe tylko dla karnetu bez zapisów i bez zaksięgowanej płatności (np. dodanego przez pomyłkę).', { confirmText: 'Usuń', danger: true })) {
         router.delete(route('admin.memberships.destroy', membership.id), { preserveScroll: true });
     }
 };
@@ -391,7 +391,7 @@ const book = async () => {
                                 Dopłata {{ money(membership.amount_due) }}
                             </Link>
                             <button
-                                v-if="!membership.is_paid"
+                                v-if="membership.can_delete"
                                 type="button"
                                 class="rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                                 @click="deleteMembership(membership)"
