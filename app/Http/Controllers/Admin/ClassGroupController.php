@@ -25,7 +25,7 @@ class ClassGroupController extends Controller
 {
     use ResolvesMonth;
 
-    public function index(Request $request): Response
+    public function index(Request $request, CopyPatternIntoMonth $copyPattern): Response
     {
         $month = $this->resolveMonth($request->query('month'));
         $monthKey = $month->format('Y-m');
@@ -51,6 +51,8 @@ class ClassGroupController extends Controller
             'groups' => $groups->values(),
             'patternInherited' => $isInherited,
             'inheritedFromLabel' => $isInherited ? $groups->first()['anchor_label'] : null,
+            'copyBlocked' => $isInherited && $copyPattern->blockedFor($month),
+            'nextMonthCopyBlocked' => $copyPattern->blockedFor($nextMonth),
             'nextMonthHasOwnPattern' => ClassGroup::query()
                 ->whereYear('active_from', $nextMonth->year)
                 ->whereMonth('active_from', $nextMonth->month)
@@ -135,6 +137,7 @@ class ClassGroupController extends Controller
 
         return match ($result->status) {
             'empty' => back()->with('error', 'Brak wzorca do skopiowania na ten miesiąc.'),
+            'scheduled' => back()->with('error', "Grafik na {$targetLabel} jest już wygenerowany i klientki się zapisują — kopiowanie wzorca zablokowałoby zapisy. Pojedyncze terminy zmienisz w Harmonogramie."),
             'in_use' => back()->with('error', "{$targetLabel} ma już zapisy klientek na zajęcia z obecnego wzorca — nadpisanie skasowałoby je. Zmień pojedyncze zajęcia zamiast kopiowania z nadpisaniem."),
             'conflict' => back()->with('warning', "{$targetLabel} ma już własny wzorzec ({$result->count} zajęć). Skopiuj z nadpisaniem, jeśli chcesz go zastąpić."),
             default => redirect()

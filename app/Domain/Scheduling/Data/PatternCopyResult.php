@@ -8,7 +8,7 @@ namespace App\Domain\Scheduling\Data;
 final readonly class PatternCopyResult
 {
     private function __construct(
-        public string $status,       // 'copied' | 'conflict' | 'empty'
+        public string $status,       // 'copied' | 'conflict' | 'in_use' | 'scheduled' | 'empty'
         public int $count,           // liczba skopiowanych (copied) albo kolidujacych wlasnych (conflict) zajec
         public string $targetMonth,  // 'Y-m'
     ) {}
@@ -26,6 +26,11 @@ final readonly class PatternCopyResult
     public static function inUse(int $count, string $targetMonth): self
     {
         return new self('in_use', $count, $targetMonth);
+    }
+
+    public static function scheduled(int $count, string $targetMonth): self
+    {
+        return new self('scheduled', $count, $targetMonth);
     }
 
     public static function emptySource(string $targetMonth): self

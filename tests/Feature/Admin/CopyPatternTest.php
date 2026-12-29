@@ -169,4 +169,60 @@ class CopyPatternTest extends TestCase
 
         $this->assertSame(0, ClassGroup::count());
     }
+
+    // Incydent 27.12: kopia wzorca na miesiąc z wygenerowanym grafikiem zamknęła grupy z terminami
+    // i zapisami, a nowe kopie nie miały terminów — strona zapisów pokazywała „harmonogram nie wygenerowany”.
+    public function test_copy_is_blocked_when_target_month_already_has_generated_schedule(): void
+    {
+        $group = ClassGroup::factory()->forMonth($this->september())->create(['weekday' => 1]);
+        ClassSchedule::factory()->create(['class_group_id' => $group->id, 'date' => '2026-10-05']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.class-groups.copy'), ['month' => '2026-10'])
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, ClassGroup::count());
+        $this->assertNull($group->fresh()->active_to);
+    }
+
+    public function test_copy_is_blocked_for_next_month_when_later_month_has_schedule(): void
+    {
+        $group = ClassGroup::factory()->forMonth($this->september())->create(['weekday' => 1]);
+        ClassSchedule::factory()->create(['class_group_id' => $group->id, 'date' => '2026-11-02']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.class-groups.copy'), ['month' => '2026-10'])
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, ClassGroup::count());
+    }
+
+    public function test_copy_allowed_when_only_earlier_months_have_schedule(): void
+    {
+        $group = ClassGroup::factory()->forMonth($this->september())->create(['weekday' => 1]);
+        ClassSchedule::factory()->create(['class_group_id' => $group->id, 'date' => '2026-09-07']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.class-groups.copy'), ['month' => '2026-10'])
+            ->assertSessionHas('success');
+
+        $this->assertSame(2, ClassGroup::count());
+    }
+
+    public function test_index_hides_copy_when_month_already_scheduled(): void
+    {
+        $group = ClassGroup::factory()->forMonth($this->september())->create(['weekday' => 1]);
+        ClassSchedule::factory()->create(['class_group_id' => $group->id, 'date' => '2026-10-05']);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.class-groups.index', ['month' => '2026-10']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('patternInherited', true)
+                ->where('copyBlocked', true));
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.class-groups.index', ['month' => '2026-09']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('nextMonthCopyBlocked', true));
+    }
 }

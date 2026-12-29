@@ -15,6 +15,9 @@ const props = defineProps({
     inheritedFromLabel: { type: String, default: null },
     // Kolejny miesiąc ma już WŁASNY wzorzec (kopiowanie do niego = nadpisanie).
     nextMonthHasOwnPattern: { type: Boolean, default: false },
+    // Grafik miesiąca (albo następnego) jest już wygenerowany — kopia wzorca odcięłaby zapisy (incydent 27.12).
+    copyBlocked: { type: Boolean, default: false },
+    nextMonthCopyBlocked: { type: Boolean, default: false },
 });
 
 const editable = computed(() => !props.patternInherited);
@@ -71,7 +74,7 @@ const textOn = readableTextColor;
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">Wzorzec tygodniowy grafiku</h2>
                 <div class="flex flex-wrap items-center gap-2">
                     <button
-                        v-if="editable && groups.length"
+                        v-if="editable && groups.length && !nextMonthCopyBlocked"
                         type="button"
                         :disabled="copyForm.processing"
                         class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
@@ -144,11 +147,17 @@ const textOn = readableTextColor;
                     v-if="patternInherited"
                     class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900"
                 >
-                    <span>
+                    <span v-if="copyBlocked">
+                        Wzorzec dziedziczony z: <strong class="capitalize">{{ inheritedFromLabel }}</strong>.
+                        Grafik na <span class="capitalize">{{ month.label }}</span> jest już wygenerowany i klientki się zapisują,
+                        więc wzorca nie kopiujemy. Pojedyncze terminy zmienisz w Harmonogramie.
+                    </span>
+                    <span v-else>
                         Wzorzec dziedziczony z: <strong class="capitalize">{{ inheritedFromLabel }}</strong>.
                         Widok tylko do odczytu — aby edytować <span class="capitalize">{{ month.label }}</span> niezależnie, skopiuj wzorzec.
                     </span>
                     <button
+                        v-if="!copyBlocked"
                         type="button"
                         :disabled="copyForm.processing"
                         class="shrink-0 rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
