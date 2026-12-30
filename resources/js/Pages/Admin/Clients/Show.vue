@@ -110,7 +110,11 @@ const setPaymentMethod = (payment, method) => {
 };
 
 const deleteMembership = async (membership) => {
-    if (await confirmDialog('Usunąć ten karnet? To możliwe tylko dla karnetu bez zapisów i bez zaksięgowanej płatności (np. dodanego przez pomyłkę).', { confirmText: 'Usuń', danger: true })) {
+    const paid = membership.paid_total > 0
+        ? `\n\nZaksięgowano ${money(membership.paid_total)} — wpłata zniknie razem z karnetem. Zwróć klientce albo zaksięguj ją na właściwy karnet.`
+        : '';
+    const question = `Usunąć ten karnet (np. dodany przez pomyłkę)?\n\nZnikną też jego zapisy na zajęcia i niewykorzystane odrobienia. Odrobienia użyte do odrabiania na tym karnecie wrócą do klientki.${paid}`;
+    if (await confirmDialog(question, { confirmText: 'Usuń karnet', danger: true })) {
         router.delete(route('admin.memberships.destroy', membership.id), { preserveScroll: true });
     }
 };

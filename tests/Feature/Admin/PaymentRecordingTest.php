@@ -5,7 +5,12 @@ namespace Tests\Feature\Admin;
 use App\Domain\Memberships\Models\Membership;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
+use App\Domain\Reservations\Enums\ReservationKind;
+use App\Domain\Reservations\Enums\ReservationStatus;
+use App\Domain\Reservations\Models\MakeupCredit;
 use App\Domain\Reservations\Models\Reservation;
+use App\Domain\Scheduling\Models\ClassSchedule;
+use Carbon\CarbonImmutable;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,39 +133,102 @@ class PaymentRecordingTest extends TestCase
             ->assertSessionHasErrors('status');
     }
 
-    public function test_membership_with_settled_payment_cannot_be_deleted(): void
+    private function deleteMembership(Membership $membership)
     {
-        $payment = Payment::factory()->settled()->create();
-
-        $this->actingAs($this->admin())
-            ->delete(route('admin.memberships.destroy', $payment->membership_id))
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('memberships', ['id' => $payment->membership_id]);
+        return $this->actingAs($this->admin())->delete(route('admin.memberships.destroy', $membership));
     }
 
-    public function test_membership_with_reservations_cannot_be_deleted(): void
+    private function reservationOn(Membership $membership, string $date, array $attrs = []): Reservation
     {
-        $reservation = Reservation::factory()->create();
+        return Reservation::factory()->create(array_merge([
+            'membership_id' => $membership->id,
+            'class_schedule_id' => ClassSchedule::factory()->create(['date' => $date, 'start_time' => '18:00'])->id,
+            'status' => ReservationStatus::Confirmed,
+        ], $attrs));
+    }
 
-        $this->actingAs($this->admin())
-            ->delete(route('admin.memberships.destroy', $reservation->membership_id))
-            ->assertRedirect()
-            ->assertSessionHas('error');
+    public function test_membership_with_attended_class_cannot_be_deleted(): void
+    {
+        $membership = Membership::factory()->create();
+        $reservation = $this->reservationOn($membership, CarbonImmutable::today()->subDays(3)->toDateString());
 
-        $this->assertDatabaseHas('memberships', ['id' => $reservation->membership_id]);
+        $this->deleteMembership($membership)->assertRedirect()->assertSessionHas('error');
+
+        $this->assertDatabaseHas('memberships', ['id' => $membership->id]);
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id]);
     }
 
-    public function test_membership_without_reservations_and_settled_payment_can_be_deleted(): void
+    public function test_membership_whose_credit_was_used_cannot_be_deleted(): void
+    {
+        $membership = Membership::factory()->create();
+        $released = $this->reservationOn($membership, CarbonImmutable::today()->subDays(3)->toDateString(), ['status' => ReservationStatus::Released]);
+        MakeupCredit::factory()->used()->create(['source_reservation_id' => $released->id, 'client_id' => $membership->client_id]);
+
+        $this->deleteMembership($membership)->assertSessionHas('error');
+
+        $this->assertDatabaseHas('memberships', ['id' => $membership->id]);
+    }
+
+    // Natalia Sz. 28.12: grudzień kliknięty przez pomyłkę — jedyne zajęcia odwołane przez studio (nieużyte odrobienie), wpłata zaksięgowana
+    public function test_paid_mistaken_membership_with_only_cancelled_class_can_be_deleted(): void
+    {
+        $membership = Membership::factory()->create();
+        Payment::factory()->settled()->create(['membership_id' => $membership->id, 'client_id' => $membership->client_id]);
+        $released = $this->reservationOn($membership, CarbonImmutable::today()->addDays(2)->toDateString(), ['status' => ReservationStatus::Released]);
+        $credit = MakeupCredit::factory()->create(['source_reservation_id' => $released->id, 'client_id' => $membership->client_id]);
+
+        $this->deleteMembership($membership)->assertRedirect(route('admin.clients.show', $membership->client_id))->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('memberships', ['id' => $membership->id]);
+        $this->assertDatabaseMissing('reservations', ['id' => $released->id]);
+        $this->assertDatabaseMissing('makeup_credits', ['id' => $credit->id]);
+        $this->assertSame(0, Payment::where('membership_id', $membership->id)->count());
+    }
+
+    // Zuza G. 24.12: karnet na przyszły miesiąc z samymi przyszłymi zapisami
+    public function test_next_month_membership_with_future_reservations_can_be_deleted_and_makeup_credit_returns(): void
+    {
+        $membership = Membership::factory()->create();
+        $future = $this->reservationOn($membership, CarbonImmutable::today()->addDays(10)->toDateString());
+        $otherCredit = MakeupCredit::factory()->used()->create(['client_id' => $membership->client_id]);
+        $makeup = $this->reservationOn($membership, CarbonImmutable::today()->addDays(5)->toDateString(), [
+            'kind' => ReservationKind::Makeup, 'makeup_credit_id' => $otherCredit->id,
+        ]);
+        $other = Membership::factory()->create(['client_id' => $membership->client_id]);
+        $kept = $this->reservationOn($other, CarbonImmutable::today()->subDays(1)->toDateString());
+
+        $this->deleteMembership($membership)->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('reservations', ['id' => $future->id]);
+        $this->assertDatabaseMissing('reservations', ['id' => $makeup->id]);
+        $this->assertFalse($otherCredit->fresh()->used);
+        $this->assertDatabaseHas('reservations', ['id' => $kept->id]);
+        $this->assertDatabaseHas('memberships', ['id' => $other->id]);
+    }
+
+    public function test_membership_without_reservations_can_be_deleted(): void
     {
         $membership = Membership::factory()->create();
 
-        $this->actingAs($this->admin())
-            ->delete(route('admin.memberships.destroy', $membership))
-            ->assertRedirect(route('admin.clients.show', $membership->client_id));
+        $this->deleteMembership($membership)->assertRedirect(route('admin.clients.show', $membership->client_id));
 
         $this->assertDatabaseMissing('memberships', ['id' => $membership->id]);
+    }
+
+    public function test_client_card_offers_delete_only_when_nothing_was_used(): void
+    {
+        $fresh = Membership::factory()->create(['start_date' => CarbonImmutable::today()->addMonthNoOverflow()->startOfMonth()]);
+        Payment::factory()->settled()->create(['membership_id' => $fresh->id, 'client_id' => $fresh->client_id, 'amount' => 120]);
+        $this->reservationOn($fresh, CarbonImmutable::today()->addDays(20)->toDateString());
+        $used = Membership::factory()->create(['client_id' => $fresh->client_id, 'start_date' => CarbonImmutable::today()->startOfMonth()]);
+        $this->reservationOn($used, CarbonImmutable::today()->subDays(1)->toDateString());
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.clients.show', $fresh->client_id))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('memberships', fn ($ms) => collect($ms)->firstWhere('id', $fresh->id)['can_delete'] === true
+                    && (float) collect($ms)->firstWhere('id', $fresh->id)['paid_total'] === 120.0
+                    && collect($ms)->firstWhere('id', $used->id)['can_delete'] === false));
     }
 
     public function test_client_card_shows_top_up_only_when_settled_payments_do_not_cover_the_price(): void

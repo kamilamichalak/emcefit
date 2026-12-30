@@ -215,6 +215,13 @@ Kopiowanie (`class_groups.copy`) przyjmuje miesiąc docelowy: zamyka wiersze dzi
   żadnych zapisów i bez zaksięgowanej wpłaty — np. dodany przez pomyłkę), usunięcie typu zajęć
   (tylko gdy nie ma go w żadnym grafiku). Klientka nie usuwa konta sama (także na serwerze) —
   prośba idzie przez Pomoc.
+  - 2026-12-29: **kopiowanie wzorca** na miesiąc, który ma już wygenerowany grafik, jest zablokowane
+    (incydent 27.12 — kopia zamknęła grupy z terminami i zapisami, zapisy na styczeń stanęły).
+  - 2026-12-30: **karnet dodany przez pomyłkę** studio usuwa samo, gdy nic z niego nie wykorzystano:
+    klientka nie była na żadnych zajęciach z tego karnetu (minione zajęcia, z których nie zwolniła
+    miejsca) i nie wykorzystała ani nie zamieniła na odliczenie odrobienia z niego. Razem z karnetem
+    znikają jego zapisy, niewykorzystane odrobienia i wpłaty (okno potwierdzenia ostrzega o kwocie
+    do zwrotu); odrobienia z innych karnetów użyte do odrabiania na nim wracają do klientki.
 
 ---
 

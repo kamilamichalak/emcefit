@@ -301,7 +301,8 @@ class ClientController extends Controller
                         ->count()
                     : null,
                 'is_paid' => $membership->isPaid(),
-                'can_delete' => ! $membership->isPaid() && $membership->reservations()->doesntExist(),
+                'can_delete' => app(\App\Domain\Memberships\Actions\DeleteMistakenMembership::class)->blocker($membership) === null,
+                'paid_total' => (float) $membership->payments->filter(fn ($p) => $p->status === \App\Domain\Payments\Enums\PaymentStatus::Settled)->sum('amount'),
                 'amount_due' => $membership->amountDue(),
                 'awaiting_payment' => $membership->hasPendingPayment(),
                 'payments_count' => $membership->payments->count(),

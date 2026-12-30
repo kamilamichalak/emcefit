@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Memberships\Actions\DeleteMistakenMembership;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Memberships\Actions\AssignMembership;
 use App\Domain\Memberships\Actions\ChangeMembership;
@@ -86,21 +87,15 @@ class MembershipController extends Controller
             ->with('success', 'Karnet został zmieniony.');
     }
 
-    public function destroy(Membership $membership): RedirectResponse
+    public function destroy(Membership $membership, DeleteMistakenMembership $deleteMembership): RedirectResponse
     {
-        $membership->loadCount(['payments as settled_payments_count' => fn ($query) => $query->where('status', 'zaksiegowana')]);
-
-        if ($membership->settled_payments_count > 0) {
-            return back()->with('error', 'Nie można usunąć karnetu z zaksięgowaną płatnością.');
-        }
-
-        // usunięcie karnetu kasuje kaskadowo zapisy, zwolnienia, odrobienia i odrabiania (incydent 23.12)
-        if ($membership->reservations()->exists()) {
-            return back()->with('error', 'Tego karnetu nie można usunąć — są na nim zapisy klientki (także minione). Jeśli klientka rezygnuje, napisz do nas.');
+        // incydent 23.12: usunięcie karnetu kasuje kaskadowo zapisy i odrobienia — wolno tylko, gdy nic z niego nie wykorzystano
+        if ($reason = $deleteMembership->blocker($membership)) {
+            return back()->with('error', $reason.' Jeśli klientka rezygnuje, napisz do nas.');
         }
 
         $clientId = $membership->client_id;
-        $membership->delete();
+        $deleteMembership->handle($membership);
 
         return redirect()->route('admin.clients.show', $clientId)
             ->with('success', 'Karnet został usunięty.');
